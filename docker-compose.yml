@@ -1,0 +1,19 @@
+services:
+  avr-remote:
+    image: ghcr.io/toru8u/onkyo-avr-remote:latest
+    # To build locally instead of pulling from GHCR, comment out `image:` and uncomment `build: .`:
+    # build: .
+    container_name: avr-remote
+    restart: unless-stopped
+    # Linux hosts (NAS, Raspberry Pi, Proxmox): enables UDP broadcast auto-discovery on the LAN.
+    network_mode: host
+    # On macOS / Windows Docker Desktop, comment out `network_mode: host` and use `ports:` instead:
+    # ports:
+    #   - "8080:8080"
+    environment:
+      - PORT=8080
+      - DATA_DIR=/data
+      # Optional default IP before auto-discovery or UI save:
+      # - ONKYO_IP=192.168.1.50
+    volumes:
+      - ./data:/data

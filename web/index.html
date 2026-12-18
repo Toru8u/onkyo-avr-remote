@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AVR Remote</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f19;
+      --header-bg: #111b2d;
+      --card-bg: #151f32;
+      --btn-bg: #1e293b;
+      --btn-hover: #293850;
+      --active-bg: #1d4ed8;
+      --accent: #38bdf8;
+      --accent-glow: #00f2fe;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #b91c1c;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --border: #334155;
+      --radius: 12px;
+      accent-color: var(--accent);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    header {
+      background: var(--header-bg);
+      padding: 14px 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+
+    .version-pill {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--btn-bg);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .dot.online { background: #22c55e; }
+    .dot.warn { background: #f59e0b; }
+
+    .signal-line {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .signal-line[hidden] { display: none; }
+
+    .signal-badge {
+      color: var(--accent-glow);
+      font-weight: 700;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ip-form {
+      display: flex;
+      flex: 1;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    input[type="text"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      min-width: 0;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--btn-bg);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover:not(:disabled) { background: var(--btn-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.active { background: var(--active-bg); color: #fff; }
+    button.accent { color: var(--accent-glow); }
+    button.power-on { background: var(--ok); color: #fff; }
+    button.power-off { background: var(--danger); color: #fff; }
+    button.muted-active { background: var(--danger); color: #fff; }
+
+    main {
+      flex: 1;
+      padding: 14px 16px 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    main.is-disabled .requires-online {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .tab-panel[hidden] { display: none; }
+    .tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .chip {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-glow);
+      background: var(--btn-bg);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+    }
+
+    .volume-value {
+      font-size: 44px;
+      font-weight: 900;
+      min-width: 72px;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .volume-value.is-muted { color: #fca5a5; }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 18px;
+      padding: 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .grid-3 button, .row-equal button {
+      min-height: 40px;
+      color: var(--muted);
+    }
+
+    .grid-3 button.active, .row-equal button.active {
+      color: #fff;
+    }
+
+    .row-equal {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row-equal > * {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper-label {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .stepper-val {
+      width: 58px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      padding: 4px 0;
+      cursor: pointer;
+    }
+
+    .switch-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .sub-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .detail-text {
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    hr.divider {
+      border: 0;
+      border-top: 1px solid #24324a;
+      margin: 4px 0;
+    }
+
+    nav.tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: var(--header-bg);
+      border-top: 1px solid #1e293b;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+      gap: 8px;
+      z-index: 10;
+    }
+
+    nav.tab-bar button {
+      background: transparent;
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    nav.tab-bar button.active {
+      background: var(--active-bg);
+      color: #fff;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
+      z-index: 20;
+      max-width: 90vw;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast[hidden] { display: none; }
+
+    dialog {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      width: min(92vw, 380px);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+
+    .dialog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    @supports not (accent-color: auto) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 4px;
+        background: linear-gradient(to right, var(--accent) var(--progress, 0%), #334155 var(--progress, 0%));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--accent);
+        margin-top: -5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-top">
+        <div class="brand">
+          <h1>AVR REMOTE</h1>
+          <span id="version-pill" class="version-pill">v--</span>
+        </div>
+        <div class="status-pill">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-text">CONNECTING...</span>
+        </div>
+      </div>
+
+      <div id="signal-line" class="signal-line" hidden>
+        <span class="signal-badge">AUDIO</span>
+        <span id="signal-text"></span>
+      </div>
+
+      <div class="header-controls">
+        <form id="ip-form" class="ip-form">
+          <input id="ip-input" type="text" inputmode="decimal" placeholder="Receiver IP" aria-label="Receiver IP">
+          <button type="submit">Save</button>
+        </form>
+        <button id="scan-btn" type="button" class="accent">Scan</button>
+        <button id="power-btn" type="button" class="power-off">POWER</button>
+      </div>
+    </header>
+
+    <main id="main-area" class="is-disabled">
+      <section id="tab-remote" class="tab-panel">
+        <div class="card requires-online">
+          <div class="card-head">
+            <h2 class="card-title">Master Volume</h2>
+            <button id="max-vol-chip" type="button" class="chip">MAX 55</button>
+          </div>
+          <div class="volume-row">
+            <button id="vol-down-btn" type="button" class="icon-btn" aria-label="Volume Down">-</button>
+            <div id="volume-val" class="volume-value">--</div>
+            <button id="vol-up-btn" type="button" class="icon-btn" aria-label="Volume Up">+</button>
+            <button id="mute-btn" type="button" class="icon-btn" aria-label="Mute" aria-pressed="false">M</button>
+          </div>
+          <input id="volume-slider" type="range" min="0" max="55" value="0" aria-label="Master Volume">
+        </div>
+
+        <div class="row-equal requires-online">
+          <button id="dimmer-quick-btn" type="button">Dim: Bright</button>
+          <button id="sleep-quick-btn" type="button">Sleep: Off</button>
+        </div>
+
+        <div class="card requires-online">
+          <h2 class="card-title">Quick Scenes</h2>
+          <div class="row-equal">
+            <button type="button" data-scene="movie">Movie</button>
+            <button type="button" data-scene="night">Night</button>
+            <button type="button" data-scene="music">Music</button>
+          </div>
+        </div>
+
+        <div class="card requires-online">
+          <h2 class="card-title">Input Source</h2>
+          <div id="source-grid" class="grid-3"></div>
+        </div>
+
+        <div class="card requires-online">
+          <h2 class="card-title">Listening Mode</h2>
+          <div id="mode-grid" class="grid-3"></div>
+          <select id="extra-mode-select" aria-label="Other Audio Modes">
+            <option value="">Other Audio Modes...</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="tab-sound" class="tab-panel" hidden>
+        <div class="card requires-online">
+          <h2 class="card-title">Channel &amp; Tone Tuning</h2>
+          <div class="stepper-row">
+            <span class="stepper-label">Center</span>
+            <button type="button" class="icon-btn" data-step="center_step" data-delta="-1" aria-label="Center Down">-</button>
+            <span id="center-val" class="stepper-val">--</span>
+            <button type="button" class="icon-btn" data-step="center_step" data-delta="1" aria-label="Center Up">+</button>
+            <button type="button" data-reset="center_set">0</button>
+          </div>
+          <div class="stepper-row">
+            <span class="stepper-label">Subwoofer</span>
+            <button type="button" class="icon-btn" data-step="subwoofer_step" data-delta="-1" aria-label="Subwoofer Down">-</button>
+            <span id="subwoofer-val" class="stepper-val">--</span>
+            <button type="button" class="icon-btn" data-step="subwoofer_step" data-delta="1" aria-label="Subwoofer Up">+</button>
+            <button type="button" data-reset="subwoofer_set">0</button>
+          </div>
+          <div class="stepper-row">
+            <span class="stepper-label">Bass</span>
+            <button type="button" class="icon-btn" data-step="bass_step" data-delta="-1" aria-label="Bass Down">-</button>
+            <span id="bass-val" class="stepper-val">--</span>
+            <button type="button" class="icon-btn" data-step="bass_step" data-delta="1" aria-label="Bass Up">+</button>
+          </div>
+          <div class="stepper-row">
+            <span class="stepper-label">Treble</span>
+            <button type="button" class="icon-btn" data-step="treble_step" data-delta="-1" aria-label="Treble Down">-</button>
+            <span id="treble-val" class="stepper-val">--</span>
+            <button type="button" class="icon-btn" data-step="treble_step" data-delta="1" aria-label="Treble Up">+</button>
+          </div>
+        </div>
+
+        <div class="card requires-online">
+          <h2 class="card-title">Audyssey &amp; Night</h2>
+          <div class="sub-label">Dynamic Volume</div>
+          <div id="dyn-vol-row" class="row-equal"></div>
+          <div class="sub-label">Audyssey 2EQ</div>
+          <div id="audyssey-row" class="row-equal"></div>
+          <div class="sub-label">Late Night</div>
+          <div id="late-night-row" class="row-equal"></div>
+          <hr class="divider">
+          <label class="switch-row" for="dyn-eq-toggle">
+            <span>Audyssey Dynamic EQ</span>
+            <input id="dyn-eq-toggle" type="checkbox">
+          </label>
+          <label class="switch-row" for="music-opt-toggle">
+            <span>Music Optimizer</span>
+            <input id="music-opt-toggle" type="checkbox">
+          </label>
+          <label class="switch-row" for="cinema-filter-toggle">
+            <span>Cinema Filter (Re-EQ)</span>
+            <input id="cinema-filter-toggle" type="checkbox">
+          </label>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Display, Sleep &amp; Safety</h2>
+          <div class="requires-online">
+            <div class="sub-label">Display Dimmer</div>
+            <div id="dimmer-row" class="row-equal" style="margin-top: 6px;"></div>
+            <div class="sub-label" style="margin-top: 10px;">Sleep Timer</div>
+            <div id="sleep-row" class="row-equal" style="margin-top: 6px;"></div>
+            <hr class="divider" style="margin: 12px 0 8px;">
+          </div>
+          <label for="max-vol-slider" id="max-vol-label" style="font-size: 13px;">Max Volume Limit: 55</label>
+          <input id="max-vol-slider" type="range" min="20" max="80" value="55">
+          <hr class="divider">
+          <div class="sub-label">Audio Signal</div>
+          <div id="audio-detail" class="detail-text">--</div>
+          <div class="sub-label">Video Signal</div>
+          <div id="video-detail" class="detail-text">--</div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tab-bar" aria-label="Views">
+      <button id="nav-remote" type="button" class="active">Remote</button>
+      <button id="nav-sound" type="button">Sound</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="discover-dialog" closedby="any" aria-labelledby="discover-title">
+    <h2 id="discover-title" class="dialog-title">Select Receiver</h2>
+    <div id="discover-list" class="dialog-list"></div>
+    <div class="dialog-actions">
+      <form method="dialog">
+        <button value="cancel" autofocus>Cancel</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const state = {
+      meta: null,
+      status: null,
+      toastTimer: null,
+      ipFocused: false,
+      draggingVolume: false,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const toast = el("toast");
+      toast.textContent = msg;
+      toast.hidden = false;
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+    }
+
+    function updateSliderProgress(input) {
+      if (CSS.supports("accent-color", "auto")) return;
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 100);
+      const val = Number(input.value || 0);
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      input.style.setProperty("--progress", `${pct}%`);
+    }
+
+    function formatDb(val) {
+      if (val === null || val === undefined) return "--";
+      if (val === 0) return "0 dB";
+      return val > 0 ? `+${val} dB` : `${val} dB`;
+    }
+
+    async function apiPost(path, body = {}) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function sendCommand(action, value) {
+      try {
+        const snapshot = await apiPost("/api/command", { action, value });
+        renderStatus(snapshot);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function switchTab(name) {
+      const isRemote = name === "remote";
+      el("tab-remote").hidden = !isRemote;
+      el("tab-sound").hidden = isRemote;
+      el("nav-remote").classList.toggle("active", isRemote);
+      el("nav-sound").classList.toggle("active", !isRemote);
+    }
+
+    function buildDynamicControls(meta) {
+      el("version-pill").textContent = `v${meta.version}`;
+
+      const srcGrid = el("source-grid");
+      srcGrid.innerHTML = "";
+      for (const s of meta.sources) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = s.label;
+        btn.dataset.value = s.value;
+        btn.addEventListener("click", () => sendCommand("source", s.value));
+        srcGrid.appendChild(btn);
+      }
+
+      const modeGrid = el("mode-grid");
+      modeGrid.innerHTML = "";
+      for (const m of meta.popular_modes) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = m.label;
+        btn.dataset.value = m.value;
+        btn.dataset.matchThx = m.match_thx ? "1" : "0";
+        btn.addEventListener("click", () => sendCommand("listening_mode", m.value));
+        modeGrid.appendChild(btn);
+      }
+
+      const select = el("extra-mode-select");
+      select.innerHTML = '<option value="">Other Audio Modes...</option>';
+      for (const m of meta.extra_modes) {
+        const opt = document.createElement("option");
+        opt.value = m.value;
+        opt.textContent = m.label;
+        select.appendChild(opt);
+      }
+
+      const fillChoiceRow = (containerId, items, action, labelKey = "label", valueKey = "code") => {
+        const box = el(containerId);
+        box.innerHTML = "";
+        for (const item of items) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = item[labelKey];
+          btn.dataset.code = String(item[valueKey]);
+          btn.addEventListener("click", () => sendCommand(action, item[valueKey]));
+          box.appendChild(btn);
+        }
+      };
+
+      fillChoiceRow("dyn-vol-row", meta.dynamic_volume_levels, "dynamic_volume");
+      fillChoiceRow("audyssey-row", meta.audyssey_modes, "audyssey");
+      fillChoiceRow("late-night-row", meta.late_night_modes, "late_night");
+      fillChoiceRow("dimmer-row", meta.dimmer_levels, "dimmer");
+
+      const sleepBox = el("sleep-row");
+      sleepBox.innerHTML = "";
+      for (const mins of meta.sleep_options) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = mins === 0 ? "Off" : `${mins}m`;
+        btn.dataset.code = String(mins);
+        btn.addEventListener("click", () => sendCommand("sleep", mins));
+        sleepBox.appendChild(btn);
+      }
+    }
+
+    function setChoiceActive(containerId, activeCode) {
+      for (const btn of el(containerId).children) {
+        const isActive = activeCode !== null && activeCode !== undefined && btn.dataset.code === String(activeCode);
+        btn.classList.toggle("active", isActive);
+      }
+    }
+
+    function renderStatus(s) {
+      state.status = s;
+      const meta = state.meta;
+
+      if (!state.ipFocused && typeof s.receiver_ip === "string") {
+        el("ip-input").value = s.receiver_ip;
+      }
+
+      const maxVol = Number(s.max_volume || 55);
+      el("max-vol-chip").textContent = `MAX ${maxVol}`;
+      el("max-vol-label").textContent = `Max Volume Limit: ${maxVol}`;
+      el("max-vol-slider").value = String(maxVol);
+      el("volume-slider").max = String(maxVol);
+      updateSliderProgress(el("max-vol-slider"));
+
+      const dot = el("status-dot");
+      const statusText = el("status-text");
+      dot.classList.remove("online", "warn");
+
+      if (!s.receiver_ip) {
+        dot.classList.add("warn");
+        statusText.textContent = "NO IP SET";
+      } else if (s.online) {
+        dot.classList.add("online");
+        statusText.textContent = "CONNECTED";
+      } else {
+        statusText.textContent = "OFFLINE";
+      }
+
+      const powerBtn = el("power-btn");
+      powerBtn.disabled = !s.online;
+      powerBtn.classList.toggle("power-on", Boolean(s.online && s.power));
+      powerBtn.classList.toggle("power-off", !(s.online && s.power));
+      powerBtn.textContent = s.online ? (s.power ? "POWER ON" : "STANDBY") : "POWER";
+
+      el("main-area").classList.toggle("is-disabled", !(s.online && s.power));
+
+      if (!s.online || !s.power) {
+        el("signal-line").hidden = true;
+        el("volume-val").textContent = "--";
+        el("volume-val").classList.remove("is-muted");
+        el("audio-detail").textContent = "--";
+        el("video-detail").textContent = "--";
+        el("center-val").textContent = "--";
+        el("subwoofer-val").textContent = "--";
+        el("bass-val").textContent = "--";
+        el("treble-val").textContent = "--";
+        return;
+      }
+
+      const audioInfo = s.audio_info || "";
+      el("signal-line").hidden = false;
+      el("signal-text").textContent = audioInfo || "Active (no signal details)";
+      el("audio-detail").textContent = audioInfo || "--";
+      el("video-detail").textContent = s.video_info || "--";
+
+      if (s.volume !== null && s.volume !== undefined && !state.draggingVolume) {
+        el("volume-val").textContent = String(s.volume);
+        el("volume-slider").value = String(Math.min(maxVol, s.volume));
+        updateSliderProgress(el("volume-slider"));
+      }
+
+      const muted = Boolean(s.muted);
+      el("volume-val").classList.toggle("is-muted", muted);
+      const muteBtn = el("mute-btn");
+      muteBtn.classList.toggle("muted-active", muted);
+      muteBtn.setAttribute("aria-pressed", String(muted));
+
+      if (meta) {
+        const dimmerLabel = (meta.dimmer_levels.find((d) => d.code === s.dimmer) || { label: "Bright" }).label;
+        el("dimmer-quick-btn").textContent = `Dim: ${dimmerLabel}`;
+        const mins = Number(s.sleep || 0);
+        el("sleep-quick-btn").textContent = mins > 0 ? `Sleep: ${mins}m` : "Sleep: Off";
+
+        setChoiceActive("dimmer-row", s.dimmer);
+        setChoiceActive("sleep-row", mins);
+        setChoiceActive("dyn-vol-row", s.dynamic_volume);
+        setChoiceActive("audyssey-row", s.audyssey);
+        setChoiceActive("late-night-row", s.late_night);
+
+        const srcTokens = String(s.source || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+        for (const btn of el("source-grid").children) {
+          const item = meta.sources.find((x) => x.value === btn.dataset.value);
+          const matched = item && srcTokens.some((t) => item.aliases.includes(t));
+          btn.classList.toggle("active", Boolean(matched));
+        }
+
+        const modeTokens = String(s.listening_mode || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+        let foundPopular = false;
+        for (const btn of el("mode-grid").children) {
+          const target = btn.dataset.value.toLowerCase();
+          const matched = btn.dataset.matchThx === "1"
+            ? modeTokens.some((t) => t.includes("thx"))
+            : modeTokens.some((t) => t === target || t.includes(target));
+          btn.classList.toggle("active", matched);
+          if (matched) foundPopular = true;
+        }
+        const select = el("extra-mode-select");
+        if (foundPopular) {
+          select.value = "";
+        } else {
+          const match = meta.extra_modes.find((m) => modeTokens.some((t) => t === m.value.toLowerCase() || t.includes(m.value.toLowerCase())));
+          select.value = match ? match.value : "";
+        }
+      }
+
+      el("center-val").textContent = formatDb(s.center_level);
+      el("subwoofer-val").textContent = formatDb(s.subwoofer_level);
+      el("bass-val").textContent = formatDb(s.bass);
+      el("treble-val").textContent = formatDb(s.treble);
+      el("dyn-eq-toggle").checked = Boolean(s.dynamic_eq);
+      el("music-opt-toggle").checked = Boolean(s.music_optimizer);
+      el("cinema-filter-toggle").checked = Boolean(s.cinema_filter);
+    }
+
+    function wireEvents() {
+      el("nav-remote").addEventListener("click", () => switchTab("remote"));
+      el("nav-sound").addEventListener("click", () => switchTab("sound"));
+      el("max-vol-chip").addEventListener("click", () => switchTab("sound"));
+
+      el("ip-input").addEventListener("focus", () => { state.ipFocused = true; });
+      el("ip-input").addEventListener("blur", () => { state.ipFocused = false; });
+
+      el("ip-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const snapshot = await apiPost("/api/config", { receiver_ip: el("ip-input").value.trim() });
+          renderStatus(snapshot);
+          showToast("Receiver IP updated.");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      const dialog = el("discover-dialog");
+      dialog.addEventListener("close", () => { dialog.returnValue = ""; });
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
+        dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e)) dialog.close(); });
+      }
+
+      el("scan-btn").addEventListener("click", async () => {
+        const btn = el("scan-btn");
+        btn.disabled = true;
+        btn.textContent = "Scanning...";
+        try {
+          const data = await apiPost("/api/discover", {});
+          const receivers = data.receivers || [];
+          if (receivers.length === 0) {
+            showToast("No receivers found. Enter IP manually.");
+          } else if (receivers.length === 1) {
+            const snapshot = await apiPost("/api/config", { receiver_ip: receivers[0].host });
+            renderStatus(snapshot);
+            showToast(`Found ${receivers[0].model} at ${receivers[0].host}`);
+          } else {
+            const list = el("discover-list");
+            list.innerHTML = "";
+            for (const r of receivers) {
+              const itemBtn = document.createElement("button");
+              itemBtn.type = "button";
+              itemBtn.textContent = `${r.model} (${r.host})`;
+              itemBtn.addEventListener("click", async () => {
+                dialog.close("selected");
+                const snapshot = await apiPost("/api/config", { receiver_ip: r.host });
+                renderStatus(snapshot);
+                showToast(`Selected ${r.model} (${r.host})`);
+              });
+              list.appendChild(itemBtn);
+            }
+            dialog.showModal();
+          }
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Scan";
+        }
+      });
+
+      el("power-btn").addEventListener("click", () => sendCommand("power", "toggle"));
+      el("vol-down-btn").addEventListener("click", () => sendCommand("volume_step", -1));
+      el("vol-up-btn").addEventListener("click", () => sendCommand("volume_step", 1));
+      el("mute-btn").addEventListener("click", () => sendCommand("mute", "toggle"));
+
+      const volSlider = el("volume-slider");
+      volSlider.addEventListener("input", () => {
+        state.draggingVolume = true;
+        el("volume-val").textContent = volSlider.value;
+        updateSliderProgress(volSlider);
+      });
+      volSlider.addEventListener("change", () => {
+        state.draggingVolume = false;
+        sendCommand("volume", Number(volSlider.value));
+      });
+
+      el("dimmer-quick-btn").addEventListener("click", () => {
+        if (!state.meta || !state.status) return;
+        const levels = state.meta.dimmer_levels.map((d) => d.code);
+        const idx = levels.indexOf(state.status.dimmer);
+        const next = levels[(idx + 1) % levels.length];
+        sendCommand("dimmer", next);
+      });
+
+      el("sleep-quick-btn").addEventListener("click", () => {
+        if (!state.meta || !state.status) return;
+        const cur = Number(state.status.sleep || 0);
+        const next = state.meta.sleep_options.find((m) => m > cur) ?? 0;
+        sendCommand("sleep", next);
+      });
+
+      for (const btn of document.querySelectorAll("[data-scene]")) {
+        btn.addEventListener("click", () => sendCommand("scene", btn.dataset.scene));
+      }
+
+      el("extra-mode-select").addEventListener("change", (e) => {
+        if (e.target.value) sendCommand("listening_mode", e.target.value);
+      });
+
+      for (const btn of document.querySelectorAll("[data-step]")) {
+        btn.addEventListener("click", () => sendCommand(btn.dataset.step, Number(btn.dataset.delta)));
+      }
+      for (const btn of document.querySelectorAll("[data-reset]")) {
+        btn.addEventListener("click", () => sendCommand(btn.dataset.reset, 0));
+      }
+
+      el("dyn-eq-toggle").addEventListener("change", (e) => sendCommand("dynamic_eq", e.target.checked));
+      el("music-opt-toggle").addEventListener("change", (e) => sendCommand("music_optimizer", e.target.checked));
+      el("cinema-filter-toggle").addEventListener("change", (e) => sendCommand("cinema_filter", e.target.checked));
+
+      const maxVolSlider = el("max-vol-slider");
+      maxVolSlider.addEventListener("input", () => {
+        el("max-vol-label").textContent = `Max Volume Limit: ${maxVolSlider.value}`;
+        el("max-vol-chip").textContent = `MAX ${maxVolSlider.value}`;
+        updateSliderProgress(maxVolSlider);
+      });
+      maxVolSlider.addEventListener("change", async () => {
+        try {
+          const snapshot = await apiPost("/api/config", { max_volume: Number(maxVolSlider.value) });
+          renderStatus(snapshot);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (state.ipFocused || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+        if (!state.status?.online || !state.status?.power) return;
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          sendCommand("volume_step", 1);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          sendCommand("volume_step", -1);
+        } else if (e.key.toLowerCase() === "m") {
+          sendCommand("mute", "toggle");
+        }
+      });
+    }
+
+    async function init() {
+      wireEvents();
+      const [metaRes, statusRes] = await Promise.all([
+        fetch("/api/meta"),
+        fetch("/api/status"),
+      ]);
+      state.meta = await metaRes.json();
+      buildDynamicControls(state.meta);
+      renderStatus(await statusRes.json());
+
+      const es = new EventSource("/api/events");
+      es.onmessage = (evt) => {
+        try {
+          renderStatus(JSON.parse(evt.data));
+        } catch {}
+      };
+    }
+
+    init().catch((err) => showToast(err.message));
+  </script>
+</body>
+</html>

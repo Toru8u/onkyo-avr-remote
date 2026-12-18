@@ -18,7 +18,17 @@ copyright = "Copyright (c) 2026 Toru8u"
 
 [tool.flet.app]
 path = "."
-exclude = [".git", ".github", "dist"]
+exclude = [
+    ".git",
+    ".github",
+    "dist",
+    "data",
+    "web",
+    "web_server.py",
+    "Dockerfile",
+    "docker-compose.yml",
+    ".dockerignore",
+]
 
 [tool.flet.android]
 source_packages = ["onkyo-eiscp", "docopt", "netifaces"]

@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+venv
+build
+dist
+data
+__pycache__
+*.py[cod]
+.DS_Store
+config.json
+.env
+.env.*

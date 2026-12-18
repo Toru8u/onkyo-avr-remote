@@ -35,6 +35,40 @@ Optionally, you can pre-configure a default receiver IP via environment variable
 ONKYO_IP=192.168.1.50 python main.py
 ```
 
+## Web Interface & Docker (`ghcr.io`)
+
+A lightweight single-page web UI (`web/index.html`) + zero-framework Python standard library server (`web_server.py`) is included for running on any server, NAS, or Raspberry Pi in your local network.
+
+### Run with Docker Compose
+
+Pre-built multi-architecture images (`linux/amd64`, `linux/arm64`) are published to GitHub Container Registry via [`.github/workflows/docker.yml`](.github/workflows/docker.yml):
+
+```bash
+docker compose up -d
+```
+
+Then open `http://<your-server-ip>:8080` in any browser on your LAN.
+
+- **`network_mode: host`** is enabled in [`docker-compose.yml`](docker-compose.yml) for Linux hosts so UDP broadcast auto-discovery works across your LAN. On macOS/Windows Docker Desktop, switch to `ports: ["8080:8080"]` and enter the receiver IP in the web UI (or set `ONKYO_IP`).
+- Configuration (`receiver_ip`, `max_volume`) is persisted in `./data/config.json`.
+
+### Run Web Server Directly
+
+```bash
+python web_server.py
+# Open http://localhost:8080
+```
+
+### JSON / SSE Endpoints
+
+- `GET /api/health` — Health check & version
+- `GET /api/meta` — Sources, listening modes, and option definitions
+- `GET /api/status` — Current receiver state (`?refresh=1` forces live poll)
+- `GET /api/events` — Server-Sent Events stream for real-time updates
+- `POST /api/discover` — Scan local network for eISCP receivers
+- `POST /api/config` — Update `receiver_ip` and/or `max_volume`
+- `POST /api/command` — Execute control command (`{"action": "...", "value": ...}`)
+
 ## Packaging with Flet
 
 App metadata is configured in `pyproject.toml`. To package for desktop or mobile using the Flet CLI:
