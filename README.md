@@ -1,5 +1,7 @@
 # AVR Remote
 
+**Version:** `0.1.0`
+
 Unofficial cross-platform remote control for network-enabled Onkyo and Pioneer AV receivers using the eISCP protocol, built with Python and [Flet](https://flet.dev/).
 
 ## Features
@@ -37,6 +39,10 @@ App metadata is configured in `pyproject.toml`. To package for desktop or mobile
 ```bash
 flet build macos   # or windows, linux, apk, ipa
 ```
+
+## Changelog
+
+- **0.1.0** — Initial release with eISCP network auto-discovery, persistent receiver IP, power control, master volume, input source selection, and listening mode controls.
 
 ## Licenses
 

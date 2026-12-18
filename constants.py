@@ -1,5 +1,7 @@
 from enum import Enum
 
+APP_VERSION = "0.1.0"
+
 class ListeningMode(Enum):
     ALL_STEREO = "all-ch-stereo"
     STEREO = "stereo"

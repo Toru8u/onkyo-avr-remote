@@ -2,7 +2,7 @@ import asyncio
 import os
 import flet as ft
 from controller import OnkyoController, discover_receivers
-from constants import Source, ListeningMode
+from constants import APP_VERSION, Source, ListeningMode
 
 # Default configuration (optional environment override)
 DEFAULT_IP = os.environ.get("ONKYO_IP", "").strip()
@@ -631,7 +631,19 @@ async def main(page: ft.Page):
                         [
                             ft.Row(
                                 [
-                                    ft.Text("AVR REMOTE", size=18, weight=ft.FontWeight.W_800, color=ft.Colors.WHITE, style=ft.TextStyle(letter_spacing=1.5)),
+                                    ft.Row(
+                                        [
+                                            ft.Text("AVR REMOTE", size=18, weight=ft.FontWeight.W_800, color=ft.Colors.WHITE, style=ft.TextStyle(letter_spacing=1.5)),
+                                            ft.Container(
+                                                content=ft.Text(f"v{APP_VERSION}", size=10, color=TEXT_MUTED, weight=ft.FontWeight.W_600),
+                                                bgcolor="#1E293B",
+                                                padding=ft.Padding.symmetric(horizontal=6, vertical=2),
+                                                border_radius=6,
+                                            ),
+                                        ],
+                                        spacing=8,
+                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                    ),
                                     status_row,
                                 ],
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
