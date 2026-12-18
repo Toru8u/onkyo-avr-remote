@@ -1,6 +1,6 @@
 [project]
 name = "avr-remote"
-version = "0.2.0"
+version = "0.2.1"
 description = "Unofficial cross-platform remote control for Onkyo and Pioneer eISCP AV receivers."
 readme = "README.md"
 requires-python = ">=3.11"

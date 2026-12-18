@@ -1,6 +1,6 @@
 # AVR Remote
 
-**Version:** `0.2.0`
+**Version:** `0.2.1`
 
 Unofficial cross-platform remote control for network-enabled Onkyo and Pioneer AV receivers using the eISCP protocol, built with Python and [Flet](https://flet.dev/).
 
@@ -88,6 +88,7 @@ The workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) bui
 
 ## Changelog
 
+- **0.2.1** — Non-blocking eISCP send commands, improved lock fairness and HTTP/1.1 SSE streaming/reconnect in the web UI, dynamic `PORT` Docker healthcheck, and standard port mapping default in `docker-compose.yml`.
 - **0.2.0** — Tailored for Onkyo TX-NR609: added Mute, live Audio/Video signal info, Display Dimmer, Sleep Timer, Quick Scenes (`Movie`, `Night`, `Music`), Max Volume limit, 9-source grid, THX mode, keyboard shortcuts, and a dedicated `Sound` tab (Center/Subwoofer/Bass/Treble, Audyssey Dynamic Volume & EQ, Late Night, Music Optimizer, Cinema Filter).
 - **0.1.0** — Initial release with eISCP network auto-discovery, persistent receiver IP, power control, master volume, input source selection, and listening mode controls.
 

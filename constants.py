@@ -1,6 +1,6 @@
 from enum import Enum
 
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.2.1"
 
 DEFAULT_MAX_VOLUME = 55
 
