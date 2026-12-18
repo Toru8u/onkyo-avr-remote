@@ -1,14 +1,24 @@
 import select
 import socket
+import sys
 import threading
 import time
-import eiscp
-from constants import Source, ListeningMode
+import types
 
 try:
     import netifaces
-except ImportError:
+except Exception:
     netifaces = None
+    # eiscp.core imports netifaces unconditionally; provide a minimal stub on
+    # platforms like Android where the native C extension may be unavailable.
+    _netifaces_stub = types.ModuleType("netifaces")
+    _netifaces_stub.AF_INET = getattr(socket, "AF_INET", 2)
+    _netifaces_stub.interfaces = lambda: []
+    _netifaces_stub.ifaddresses = lambda _iface: {}
+    sys.modules["netifaces"] = _netifaces_stub
+
+import eiscp
+from constants import Source, ListeningMode
 
 
 def discover_receivers(timeout: float = 2.5) -> list[dict]:

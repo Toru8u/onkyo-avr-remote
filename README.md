@@ -40,6 +40,15 @@ App metadata is configured in `pyproject.toml`. To package for desktop or mobile
 flet build macos   # or windows, linux, apk, ipa
 ```
 
+### GitHub Actions CI Builds
+
+The workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) builds Android (`.apk`) and macOS (`.zip`) packages automatically:
+
+- **Every push to `main` / manual dispatch:** Downloadable build artifacts (`avr-remote-android`, `avr-remote-macos`) appear under the repository's **Actions** tab.
+- **Version tags (`v*`):** Pushing a tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) also creates a GitHub Release with both packages attached.
+
+> **Note:** CI-built packages are unsigned. On Android, enable installing from unknown sources when sideloading the APK. On macOS, open via Right-Click → **Open** (or run `xattr -dr com.apple.quarantine "AVR Remote.app"`).
+
 ## Changelog
 
 - **0.1.0** — Initial release with eISCP network auto-discovery, persistent receiver IP, power control, master volume, input source selection, and listening mode controls.
