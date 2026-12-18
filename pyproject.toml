@@ -11,10 +11,10 @@ dependencies = [
 ]
 
 [tool.flet]
-org = "io.github.toru"
+org = "io.github.toru8u"
 product = "AVR Remote"
-company = "Toru"
-copyright = "Copyright (c) 2026 Toru"
+company = "Toru8u"
+copyright = "Copyright (c) 2026 Toru8u"
 
 [tool.flet.app]
 path = "."
