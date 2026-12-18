@@ -39,16 +39,19 @@ jobs:
 
       - name: Install Flet CLI and dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools wheel
           pip install "flet==0.85.3" "onkyo-eiscp>=1.2.7"
 
       - name: Read app version
         run: |
           python -c "from constants import APP_VERSION; print(f'APP_VERSION={APP_VERSION}')" >> "$GITHUB_ENV"
 
+      - name: Accept Android SDK licenses
+        run: yes | flutter doctor --android-licenses || true
+
       - name: Build Android APK
         run: |
-          flet build apk --yes --no-rich-output \
+          flet build apk -v --yes --no-rich-output \
             --build-version "$APP_VERSION" \
             --build-number "${{ github.run_number }}"
 
@@ -99,7 +102,7 @@ jobs:
 
       - name: Build macOS app
         run: |
-          flet build macos --yes --no-rich-output \
+          flet build macos -v --yes --no-rich-output \
             --build-version "$APP_VERSION" \
             --build-number "${{ github.run_number }}"
 

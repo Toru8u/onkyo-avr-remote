@@ -19,6 +19,9 @@ copyright = "Copyright (c) 2026 Toru8u"
 [tool.flet.app]
 path = "."
 
+[tool.flet.android]
+source_packages = ["onkyo-eiscp", "docopt", "netifaces"]
+
 [tool.flet.android.permission]
 "android.permission.INTERNET" = true
 "android.permission.ACCESS_WIFI_STATE" = true
