@@ -239,10 +239,32 @@ class OnkyoController:
                 result = self.receiver.command(command)
                 self.is_online = True
                 return result
-            except Exception as e:
+            except OSError as e:
                 print(f"Command failed: {command} -> {e}")
-                self.disconnect()  # Clean up connection on failure
+                self.disconnect()
                 return None
+            except Exception as e:
+                print(f"Command timeout/error: {command} -> {e}")
+                return None
+
+    def _send_nowait(self, raw_command: str) -> bool:
+        """Send an eISCP command immediately without blocking for an echo."""
+        if not self.ip:
+            return False
+        with self.lock:
+            try:
+                if not self.connect():
+                    return False
+                self.receiver.send(raw_command)
+                self.is_online = True
+                return True
+            except OSError as e:
+                print(f"Send failed: {raw_command} -> {e}")
+                self.disconnect()
+                return False
+            except Exception as e:
+                print(f"Send error: {raw_command} -> {e}")
+                return False
 
     def _send_raw(self, raw_command: str, disconnect_on_timeout: bool = False) -> str | None:
         if not self.ip:
@@ -265,11 +287,11 @@ class OnkyoController:
                 return None
 
     # Power Controls
-    def power_on(self):
-        return self._send_command("power on")
+    def power_on(self) -> bool:
+        return self._send_nowait("PWR01")
 
-    def power_off(self):
-        return self._send_command("power off")
+    def power_off(self) -> bool:
+        return self._send_nowait("PWR00")
 
     def power_status(self) -> bool | None:
         res = self._send_raw("PWRQSTN", disconnect_on_timeout=True)
@@ -279,8 +301,9 @@ class OnkyoController:
         return bool(parsed[1]) if parsed and parsed[0] == "system-power" else None
 
     # Volume & Mute Controls
-    def set_volume(self, level: int):
-        return self._send_command(f"volume {level}")
+    def set_volume(self, level: int) -> bool:
+        clamped = max(0, min(80, int(level)))
+        return self._send_nowait(f"MVL{clamped:02X}")
 
     def get_volume(self) -> int | None:
         res = self._send_raw("MVLQSTN")
@@ -292,20 +315,24 @@ class OnkyoController:
         parsed = parse_raw_message(res or "")
         return bool(parsed[1]) if parsed and parsed[0] == "audio-muting" else None
 
-    def set_mute(self, enabled: bool):
-        return self._send_raw("AMT01" if enabled else "AMT00")
+    def set_mute(self, enabled: bool) -> bool:
+        return self._send_nowait("AMT01" if enabled else "AMT00")
 
-    def toggle_mute(self):
-        return self._send_raw("AMTTG")
+    def toggle_mute(self) -> bool:
+        return self._send_nowait("AMTTG")
 
     # Source & Listening Mode
-    def set_source(self, source: Source):
-        return self._send_command(f"source {source.value}")
+    def set_source(self, source: Source) -> bool:
+        raw = eiscp.core.command_to_iscp(f"source {source.value}")
+        return self._send_nowait(raw)
 
-    def set_listening_mode(self, mode: ListeningMode):
-        if mode == ListeningMode.STEREO:
-            return self._send_raw("LMD00")
-        return self._send_command(f"listening-mode {mode.value}")
+    def set_listening_mode(self, mode: ListeningMode) -> bool:
+        raw = (
+            "LMD00"
+            if mode == ListeningMode.STEREO
+            else eiscp.core.command_to_iscp(f"listening-mode {mode.value}")
+        )
+        return self._send_nowait(raw)
 
     def get_source(self) -> str | None:
         res = self._send_raw("SLIQSTN")
@@ -333,19 +360,19 @@ class OnkyoController:
         parsed = parse_raw_message(res or "")
         return str(parsed[1]) if parsed and parsed[0] == "dimmer" else None
 
-    def set_dimmer(self, code: str):
-        return self._send_raw(f"DIM{code}")
+    def set_dimmer(self, code: str) -> bool:
+        return self._send_nowait(f"DIM{code}")
 
     def get_sleep(self) -> int:
         res = self._send_raw("SLPQSTN")
         parsed = parse_raw_message(res or "")
         return int(parsed[1]) if parsed and parsed[0] == "sleep" else 0
 
-    def set_sleep(self, minutes: int):
+    def set_sleep(self, minutes: int) -> bool:
         if minutes <= 0:
-            return self._send_raw("SLPOFF")
+            return self._send_nowait("SLPOFF")
         clamped = max(1, min(90, int(minutes)))
-        return self._send_raw(f"SLP{clamped:02X}")
+        return self._send_nowait(f"SLP{clamped:02X}")
 
     # Channel Trims & Tone
     def get_center_level(self) -> int | None:
@@ -353,24 +380,24 @@ class OnkyoController:
         parsed = parse_raw_message(res or "")
         return parsed[1] if parsed and parsed[0] == "center-level" else None
 
-    def set_center_level(self, db: int):
+    def set_center_level(self, db: int) -> bool:
         clamped = max(-12, min(12, int(db)))
-        return self._send_raw(f"CTL{format_signed_hex(clamped)}")
+        return self._send_nowait(f"CTL{format_signed_hex(clamped)}")
 
-    def step_center_level(self, delta: int):
-        return self._send_raw("CTLUP" if delta > 0 else "CTLDOWN")
+    def step_center_level(self, delta: int) -> bool:
+        return self._send_nowait("CTLUP" if delta > 0 else "CTLDOWN")
 
     def get_subwoofer_level(self) -> int | None:
         res = self._send_raw("SWLQSTN")
         parsed = parse_raw_message(res or "")
         return parsed[1] if parsed and parsed[0] == "subwoofer-level" else None
 
-    def set_subwoofer_level(self, db: int):
+    def set_subwoofer_level(self, db: int) -> bool:
         clamped = max(-15, min(12, int(db)))
-        return self._send_raw(f"SWL{format_signed_hex(clamped)}")
+        return self._send_nowait(f"SWL{format_signed_hex(clamped)}")
 
-    def step_subwoofer_level(self, delta: int):
-        return self._send_raw("SWLUP" if delta > 0 else "SWLDOWN")
+    def step_subwoofer_level(self, delta: int) -> bool:
+        return self._send_nowait("SWLUP" if delta > 0 else "SWLDOWN")
 
     def get_tone(self) -> tuple[int | None, int | None]:
         res = self._send_raw("TFRQSTN")
@@ -379,11 +406,11 @@ class OnkyoController:
             return parsed[1]
         return None, None
 
-    def step_bass(self, delta: int):
-        return self._send_raw("TFRBUP" if delta > 0 else "TFRBDOWN")
+    def step_bass(self, delta: int) -> bool:
+        return self._send_nowait("TFRBUP" if delta > 0 else "TFRBDOWN")
 
-    def step_treble(self, delta: int):
-        return self._send_raw("TFRTUP" if delta > 0 else "TFRTDOWN")
+    def step_treble(self, delta: int) -> bool:
+        return self._send_nowait("TFRTUP" if delta > 0 else "TFRTDOWN")
 
     # Audyssey & DSP Toggles
     def get_dynamic_volume(self) -> str | None:
@@ -391,70 +418,80 @@ class OnkyoController:
         parsed = parse_raw_message(res or "")
         return str(parsed[1]) if parsed and parsed[0] == "dynamic-volume" else None
 
-    def set_dynamic_volume(self, code: str):
-        return self._send_raw(f"ADV{code}")
+    def set_dynamic_volume(self, code: str) -> bool:
+        return self._send_nowait(f"ADV{code}")
 
     def get_dynamic_eq(self) -> bool | None:
         res = self._send_raw("ADQQSTN")
         parsed = parse_raw_message(res or "")
         return bool(parsed[1]) if parsed and parsed[0] == "dynamic-eq" else None
 
-    def set_dynamic_eq(self, enabled: bool):
-        return self._send_raw("ADQ01" if enabled else "ADQ00")
+    def set_dynamic_eq(self, enabled: bool) -> bool:
+        return self._send_nowait("ADQ01" if enabled else "ADQ00")
 
     def get_audyssey(self) -> str | None:
         res = self._send_raw("ADYQSTN")
         parsed = parse_raw_message(res or "")
         return str(parsed[1]) if parsed and parsed[0] == "audyssey" else None
 
-    def set_audyssey(self, code: str):
-        return self._send_raw(f"ADY{code}")
+    def set_audyssey(self, code: str) -> bool:
+        return self._send_nowait(f"ADY{code}")
 
     def get_late_night(self) -> str | None:
         res = self._send_raw("LTNQSTN")
         parsed = parse_raw_message(res or "")
         return str(parsed[1]) if parsed and parsed[0] == "late-night" else None
 
-    def set_late_night(self, code: str):
-        return self._send_raw(f"LTN{code}")
+    def set_late_night(self, code: str) -> bool:
+        return self._send_nowait(f"LTN{code}")
 
     def get_music_optimizer(self) -> bool | None:
         res = self._send_raw("MOTQSTN")
         parsed = parse_raw_message(res or "")
         return bool(parsed[1]) if parsed and parsed[0] == "music-optimizer" else None
 
-    def set_music_optimizer(self, enabled: bool):
-        return self._send_raw("MOT01" if enabled else "MOT00")
+    def set_music_optimizer(self, enabled: bool) -> bool:
+        return self._send_nowait("MOT01" if enabled else "MOT00")
 
     def get_cinema_filter(self) -> bool | None:
         res = self._send_raw("RASQSTN")
         parsed = parse_raw_message(res or "")
         return bool(parsed[1]) if parsed and parsed[0] == "cinema-filter" else None
 
-    def set_cinema_filter(self, enabled: bool):
-        return self._send_raw("RAS01" if enabled else "RAS00")
+    def set_cinema_filter(self, enabled: bool) -> bool:
+        return self._send_nowait("RAS01" if enabled else "RAS00")
 
     # Quick Scenes
     def apply_scene(self, scene_name: str):
+        steps = []
         if scene_name == "movie":
-            self.set_listening_mode(ListeningMode.MOVIE)
-            self.set_dimmer("02")
-            self.set_dynamic_volume("00")
-            self.set_late_night("00")
-            self.set_cinema_filter(True)
-            self.set_center_level(0)
-            self.set_subwoofer_level(0)
+            steps = [
+                lambda: self.set_listening_mode(ListeningMode.MOVIE),
+                lambda: self.set_dimmer("02"),
+                lambda: self.set_dynamic_volume("00"),
+                lambda: self.set_late_night("00"),
+                lambda: self.set_cinema_filter(True),
+                lambda: self.set_center_level(0),
+                lambda: self.set_subwoofer_level(0),
+            ]
         elif scene_name == "night":
-            self.set_dynamic_volume("03")
-            self.set_late_night("02")
-            self.set_dimmer("02")
-            self.set_center_level(2)
-            self.set_subwoofer_level(-8)
+            steps = [
+                lambda: self.set_dynamic_volume("03"),
+                lambda: self.set_late_night("02"),
+                lambda: self.set_dimmer("02"),
+                lambda: self.set_center_level(2),
+                lambda: self.set_subwoofer_level(-8),
+            ]
         elif scene_name == "music":
-            self.set_listening_mode(ListeningMode.STEREO)
-            self.set_music_optimizer(True)
-            self.set_dynamic_volume("00")
-            self.set_dimmer("01")
+            steps = [
+                lambda: self.set_listening_mode(ListeningMode.STEREO),
+                lambda: self.set_music_optimizer(True),
+                lambda: self.set_dynamic_volume("00"),
+                lambda: self.set_dimmer("01"),
+            ]
+        for step in steps:
+            step()
+            time.sleep(0.06)
 
     # Combined Status for UI
     def get_status(self) -> dict:
@@ -519,7 +556,7 @@ class OnkyoController:
             "cinema_filter": self.get_cinema_filter(),
         }
 
-    def get_message(self, timeout=1.0):
+    def get_message(self, timeout=0.15):
         with self.lock:
             if not self.receiver:
                 return None
@@ -527,8 +564,10 @@ class OnkyoController:
                 msg = self.receiver.get(timeout=timeout)
                 if msg:
                     return parse_raw_message(str(msg))
-            except Exception as e:
+            except (OSError, AssertionError, EOFError) as e:
                 print(f"Error reading message: {e}")
                 self.disconnect()
+            except Exception as e:
+                print(f"Message parse error: {e}")
             return None
 

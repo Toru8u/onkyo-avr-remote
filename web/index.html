@@ -622,6 +622,8 @@
       toastTimer: null,
       ipFocused: false,
       draggingVolume: false,
+      dragTimer: null,
+      eventSource: null,
     };
 
     const el = (id) => document.getElementById(id);
@@ -943,11 +945,21 @@
         state.draggingVolume = true;
         el("volume-val").textContent = volSlider.value;
         updateSliderProgress(volSlider);
+        clearTimeout(state.dragTimer);
+        state.dragTimer = setTimeout(() => {
+          sendCommand("volume", Number(volSlider.value));
+        }, 80);
       });
-      volSlider.addEventListener("change", () => {
+      const finishVolumeDrag = () => {
+        if (!state.draggingVolume) return;
         state.draggingVolume = false;
+        clearTimeout(state.dragTimer);
         sendCommand("volume", Number(volSlider.value));
-      });
+      };
+      volSlider.addEventListener("change", finishVolumeDrag);
+      volSlider.addEventListener("pointerup", finishVolumeDrag);
+      volSlider.addEventListener("touchend", finishVolumeDrag);
+      volSlider.addEventListener("pointercancel", () => { state.draggingVolume = false; });
 
       el("dimmer-quick-btn").addEventListener("click", () => {
         if (!state.meta || !state.status) return;
@@ -1013,6 +1025,24 @@
       });
     }
 
+    function connectEvents() {
+      if (state.eventSource) {
+        state.eventSource.close();
+      }
+      const es = new EventSource("/api/events");
+      state.eventSource = es;
+      es.onmessage = (evt) => {
+        try {
+          renderStatus(JSON.parse(evt.data));
+        } catch {}
+      };
+      es.onerror = () => {
+        if (es.readyState === EventSource.CLOSED) {
+          setTimeout(connectEvents, 3000);
+        }
+      };
+    }
+
     async function init() {
       wireEvents();
       const [metaRes, statusRes] = await Promise.all([
@@ -1022,13 +1052,15 @@
       state.meta = await metaRes.json();
       buildDynamicControls(state.meta);
       renderStatus(await statusRes.json());
+      connectEvents();
 
-      const es = new EventSource("/api/events");
-      es.onmessage = (evt) => {
+      setInterval(async () => {
+        if (state.eventSource && state.eventSource.readyState === EventSource.OPEN) return;
         try {
-          renderStatus(JSON.parse(evt.data));
+          const res = await fetch("/api/status");
+          if (res.ok) renderStatus(await res.json());
         } catch {}
-      };
+      }, 10000);
     }
 
     init().catch((err) => showToast(err.message));

@@ -208,24 +208,37 @@ class ReceiverBridge:
         action = str(payload.get("action") or "").strip()
         value = payload.get("value")
 
+        def _require_sent(ok: bool) -> None:
+            if not ok:
+                raise RuntimeError("Failed to send command to receiver")
+
         if action == "power":
             if value == "toggle":
                 target = not bool(cur.get("power"))
             else:
                 target = bool(value)
-            ctrl.power_on() if target else ctrl.power_off()
-            time.sleep(0.6)
-            return self.refresh_status()
+            _require_sent(ctrl.power_on() if target else ctrl.power_off())
+            time.sleep(0.8)
+            snapshot = self.refresh_status()
+            if target:
+                t = threading.Timer(1.5, self.refresh_status)
+                t.daemon = True
+                t.start()
+            return snapshot
 
         if action == "volume":
             vol = max(0, min(max_vol, int(value)))
-            ctrl.set_volume(vol)
+            _require_sent(ctrl.set_volume(vol))
             with self._state_lock:
                 self._state["volume"] = vol
         elif action == "volume_step":
-            base = int(cur.get("volume") or 0)
-            vol = max(0, min(max_vol, base + int(value)))
-            ctrl.set_volume(vol)
+            base = cur.get("volume")
+            if base is None:
+                base = ctrl.get_volume()
+            if base is None:
+                raise ValueError("Volume unavailable")
+            vol = max(0, min(max_vol, int(base) + int(value)))
+            _require_sent(ctrl.set_volume(vol))
             with self._state_lock:
                 self._state["volume"] = vol
         elif action == "mute":
@@ -233,33 +246,33 @@ class ReceiverBridge:
                 target = not bool(cur.get("muted"))
             else:
                 target = bool(value)
-            ctrl.set_mute(target)
+            _require_sent(ctrl.set_mute(target))
             with self._state_lock:
                 self._state["muted"] = target
         elif action == "source":
             src = next((s for s in Source if s.value == str(value)), None)
             if src is None:
                 raise ValueError(f"Unknown source: {value}")
-            ctrl.set_source(src)
+            _require_sent(ctrl.set_source(src))
             with self._state_lock:
                 self._state["source"] = src.value.lower()
         elif action == "listening_mode":
             mode = next((m for m in ListeningMode if m.value == str(value)), None)
             if mode is None:
                 raise ValueError(f"Unknown listening mode: {value}")
-            ctrl.set_listening_mode(mode)
+            _require_sent(ctrl.set_listening_mode(mode))
             with self._state_lock:
                 self._state["listening_mode"] = mode.value.lower()
         elif action == "dimmer":
             code = str(value)
             if code not in [c for c, _ in DIMMER_LEVELS]:
                 raise ValueError(f"Invalid dimmer level: {code}")
-            ctrl.set_dimmer(code)
+            _require_sent(ctrl.set_dimmer(code))
             with self._state_lock:
                 self._state["dimmer"] = code
         elif action == "sleep":
             minutes = int(value)
-            ctrl.set_sleep(minutes)
+            _require_sent(ctrl.set_sleep(minutes))
             with self._state_lock:
                 self._state["sleep"] = max(0, min(90, minutes))
         elif action == "scene":
@@ -270,63 +283,63 @@ class ReceiverBridge:
             time.sleep(0.35)
             return self.refresh_status()
         elif action == "center_step":
-            ctrl.step_center_level(int(value))
+            _require_sent(ctrl.step_center_level(int(value)))
             if cur.get("center_level") is not None:
                 with self._state_lock:
                     self._state["center_level"] = max(-12, min(12, int(cur["center_level"]) + int(value)))
         elif action == "center_set":
             db = max(-12, min(12, int(value)))
-            ctrl.set_center_level(db)
+            _require_sent(ctrl.set_center_level(db))
             with self._state_lock:
                 self._state["center_level"] = db
         elif action == "subwoofer_step":
-            ctrl.step_subwoofer_level(int(value))
+            _require_sent(ctrl.step_subwoofer_level(int(value)))
             if cur.get("subwoofer_level") is not None:
                 with self._state_lock:
                     self._state["subwoofer_level"] = max(-15, min(12, int(cur["subwoofer_level"]) + int(value)))
         elif action == "subwoofer_set":
             db = max(-15, min(12, int(value)))
-            ctrl.set_subwoofer_level(db)
+            _require_sent(ctrl.set_subwoofer_level(db))
             with self._state_lock:
                 self._state["subwoofer_level"] = db
         elif action == "bass_step":
-            ctrl.step_bass(int(value))
+            _require_sent(ctrl.step_bass(int(value)))
             if cur.get("bass") is not None:
                 with self._state_lock:
                     self._state["bass"] = max(-10, min(10, int(cur["bass"]) + int(value)))
         elif action == "treble_step":
-            ctrl.step_treble(int(value))
+            _require_sent(ctrl.step_treble(int(value)))
             if cur.get("treble") is not None:
                 with self._state_lock:
                     self._state["treble"] = max(-10, min(10, int(cur["treble"]) + int(value)))
         elif action == "dynamic_volume":
             code = str(value)
-            ctrl.set_dynamic_volume(code)
+            _require_sent(ctrl.set_dynamic_volume(code))
             with self._state_lock:
                 self._state["dynamic_volume"] = code
         elif action == "audyssey":
             code = str(value)
-            ctrl.set_audyssey(code)
+            _require_sent(ctrl.set_audyssey(code))
             with self._state_lock:
                 self._state["audyssey"] = code
         elif action == "late_night":
             code = str(value)
-            ctrl.set_late_night(code)
+            _require_sent(ctrl.set_late_night(code))
             with self._state_lock:
                 self._state["late_night"] = code
         elif action == "dynamic_eq":
             enabled = bool(value)
-            ctrl.set_dynamic_eq(enabled)
+            _require_sent(ctrl.set_dynamic_eq(enabled))
             with self._state_lock:
                 self._state["dynamic_eq"] = enabled
         elif action == "music_optimizer":
             enabled = bool(value)
-            ctrl.set_music_optimizer(enabled)
+            _require_sent(ctrl.set_music_optimizer(enabled))
             with self._state_lock:
                 self._state["music_optimizer"] = enabled
         elif action == "cinema_filter":
             enabled = bool(value)
-            ctrl.set_cinema_filter(enabled)
+            _require_sent(ctrl.set_cinema_filter(enabled))
             with self._state_lock:
                 self._state["cinema_filter"] = enabled
         else:
@@ -406,12 +419,14 @@ class ReceiverBridge:
                     self._stop_event.wait(5.0)
                 continue
 
-            msg = self.controller.get_message(timeout=1.0)
+            msg = self.controller.get_message(timeout=0.15)
             if msg:
                 cmd_name, val = msg
                 self._apply_unsolicited(cmd_name, val)
             elif not self.controller.is_online:
                 self.refresh_status()
+            else:
+                self._stop_event.wait(0.02)
 
 
 def build_meta_payload() -> dict:
@@ -520,10 +535,12 @@ class AVRRequestHandler(BaseHTTPRequestHandler):
 
         if route == "/api/events":
             bridge = self.server.bridge  # type: ignore[attr-defined]
+            self.close_connection = True
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "keep-alive")
+            self.send_header("Cache-Control", "no-cache, no-transform")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")
             self.end_headers()
 
             q = bridge.subscribe()
@@ -534,7 +551,7 @@ class AVRRequestHandler(BaseHTTPRequestHandler):
 
                 while not bridge._stop_event.is_set():
                     try:
-                        payload = q.get(timeout=25.0)
+                        payload = q.get(timeout=15.0)
                         self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
                         self.wfile.flush()
                     except queue.Empty:
