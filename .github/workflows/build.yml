@@ -133,6 +133,20 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout tag metadata
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract release title and notes
+        run: |
+          RELEASE_TITLE=$(git for-each-ref --format='%(contents:subject)' "refs/tags/${GITHUB_REF_NAME}")
+          if [ -z "$RELEASE_TITLE" ]; then
+            RELEASE_TITLE="AVR Remote ${GITHUB_REF_NAME}"
+          fi
+          echo "RELEASE_TITLE=$RELEASE_TITLE" >> "$GITHUB_ENV"
+          git for-each-ref --format='%(contents:body)' "refs/tags/${GITHUB_REF_NAME}" > release_notes.md
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -142,5 +156,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: ${{ env.RELEASE_TITLE }}
+          body_path: release_notes.md
           files: release-artifacts/*
           generate_release_notes: true
