@@ -1,0 +1,2 @@
+flet>=0.85.0
+onkyo-eiscp>=1.2.7

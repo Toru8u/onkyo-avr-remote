@@ -1,0 +1,20 @@
+[project]
+name = "avr-remote"
+version = "0.1.0"
+description = "Unofficial cross-platform remote control for Onkyo and Pioneer eISCP AV receivers."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "flet>=0.85.0",
+    "onkyo-eiscp>=1.2.7",
+]
+
+[tool.flet]
+org = "io.github.toru"
+product = "AVR Remote"
+company = "Toru"
+copyright = "Copyright (c) 2026 Toru"
+
+[tool.flet.app]
+path = "."

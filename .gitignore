@@ -1,0 +1,25 @@
+# Python environments and bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Build outputs and artifacts
+build/
+dist/
+*.apk
+*.aab
+*.ipa
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local runtime configuration and secrets
+config.json
+.env
+.env.*

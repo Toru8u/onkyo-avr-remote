@@ -1,0 +1,48 @@
+# AVR Remote
+
+Unofficial cross-platform remote control for network-enabled Onkyo and Pioneer AV receivers using the eISCP protocol, built with Python and [Flet](https://flet.dev/).
+
+## Features
+
+- **Power Control:** Toggle standby / power on and monitor live power state.
+- **Master Volume:** Smooth slider and `-` / `+` step buttons with live receiver sync.
+- **Input Source Selection:** Quick grid for common inputs (`GAME`, `AUX`, `PC`, `TV/CD`, `NET`, `USB`).
+- **Listening Modes:** Quick-select grid for popular modes plus dropdown for additional DSP/surround modes.
+- **Network Discovery & Persistent IP:** Manual IP entry or eISCP broadcast scan (`Scan`), persisted locally via Flet `SharedPreferences`.
+
+## Requirements
+
+- Python 3.11+
+- A compatible Onkyo or Pioneer AV receiver reachable over your local network (TCP/UDP port `60128`).
+
+## Setup & Run
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
+
+Optionally, you can pre-configure a default receiver IP via environment variable (used when no IP has been saved yet):
+
+```bash
+ONKYO_IP=192.168.1.50 python main.py
+```
+
+## Packaging with Flet
+
+App metadata is configured in `pyproject.toml`. To package for desktop or mobile using the Flet CLI:
+
+```bash
+flet build macos   # or windows, linux, apk, ipa
+```
+
+## Licenses
+
+- Project license: [MIT License](LICENSE)
+- Third-party dependencies: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+
+## Disclaimer
+
+This is an independent, unofficial open-source project and is not affiliated with, endorsed by, or sponsored by Onkyo, Pioneer, Premium Audio Company, Dolby Laboratories, THX, or DTS. All product names, logos, and trademarks are the property of their respective owners.
