@@ -1,27 +1,53 @@
 import asyncio
 import os
 import flet as ft
-import eiscp
-from controller import OnkyoController
+from controller import OnkyoController, discover_receivers
 from constants import Source, ListeningMode
 
 # Default configuration (optional environment override)
 DEFAULT_IP = os.environ.get("ONKYO_IP", "").strip()
 
+def build_button_grid(buttons: list[ft.Control], columns: int = 3) -> ft.Column:
+    rows = []
+    for i in range(0, len(buttons), columns):
+        chunk = list(buttons[i : i + columns])
+        while len(chunk) < columns:
+            chunk.append(ft.Container(expand=True))
+        rows.append(ft.Row(controls=chunk, spacing=8))
+    return ft.Column(controls=rows, spacing=8)
+
 async def main(page: ft.Page):
     page.title = "AVR Remote"
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 0  # Zero padding on page to let root container fill window
-    
-    # Configure desktop window options only on desktop platforms
-    if page.platform in (ft.PagePlatform.WINDOWS, ft.PagePlatform.MACOS, ft.PagePlatform.LINUX):
+    is_closed = False
+
+    def safe_update():
+        if is_closed:
+            return
+        try:
+            page.update()
+        except RuntimeError:
+            pass
+
+    # Configure desktop window options
+    if not page.web and page.platform not in (
+        ft.PagePlatform.ANDROID,
+        ft.PagePlatform.IOS,
+        ft.PagePlatform.ANDROID_TV,
+    ):
         page.window.width = 480
-        page.window.height = 840
-        page.window.resizable = False
-    
+        page.window.height = 860
+        page.window.min_width = 400
+        page.window.min_height = 640
+        page.window.resizable = True
+        safe_update()
+
+    prefs = ft.SharedPreferences()
+
     async def load_saved_ip() -> str:
         try:
-            saved = await page.shared_preferences.get("receiver_ip")
+            saved = await prefs.get("receiver_ip")
             if isinstance(saved, str) and saved.strip():
                 return saved.strip()
         except Exception:
@@ -30,7 +56,7 @@ async def main(page: ft.Page):
 
     async def save_ip(ip: str):
         try:
-            await page.shared_preferences.set("receiver_ip", ip)
+            await prefs.set("receiver_ip", ip)
         except Exception:
             pass
 
@@ -87,8 +113,8 @@ async def main(page: ft.Page):
     ip_input = ft.TextField(
         value=receiver_ip,
         hint_text="Receiver IP",
-        width=140,
-        height=36,
+        expand=True,
+        height=38,
         text_size=12,
         content_padding=ft.Padding.symmetric(horizontal=10),
         border_color=ft.Colors.BLUE_GREY_700,
@@ -108,27 +134,67 @@ async def main(page: ft.Page):
             show_snack("IP cleared. Enter an IP or click Scan.")
         await update_ui_status()
 
-    # Discover Button
-    async def handle_discover(e):
+    async def run_discovery(auto: bool = False):
         discover_btn.disabled = True
         discover_btn.content = "Scanning..."
-        page.update()
+        safe_update()
         try:
-            show_snack("Scanning network for Onkyo receivers...")
-            receivers = await asyncio.to_thread(eiscp.eISCP.discover)
-            if receivers:
-                found_ip = receivers[0].host
-                ip_input.value = found_ip
-                await update_ip_setting(found_ip)
-                show_snack(f"Receiver found at {found_ip}!")
+            if not auto:
+                show_snack("Scanning network for receivers...")
+            receivers = await asyncio.to_thread(discover_receivers, 2.5)
+            if len(receivers) == 1:
+                selected = receivers[0]
+                ip_input.value = selected["host"]
+                await update_ip_setting(selected["host"])
+                show_snack(f"Found {selected['model']} at {selected['host']}")
+            elif len(receivers) > 1:
+                async def select_receiver(r: dict):
+                    try:
+                        page.pop_dialog()
+                    except Exception:
+                        pass
+                    ip_input.value = r["host"]
+                    await update_ip_setting(r["host"])
+                    show_snack(f"Selected {r['model']} ({r['host']})")
+
+                dlg = ft.AlertDialog(
+                    title=ft.Text("Select Receiver"),
+                    content=ft.Column(
+                        [
+                            ft.Button(
+                                content=f"{r['model']} ({r['host']})",
+                                on_click=lambda _, r=r: asyncio.create_task(select_receiver(r)),
+                            )
+                            for r in receivers
+                        ],
+                        tight=True,
+                        spacing=8,
+                    ),
+                    actions=[
+                        ft.TextButton("Cancel", on_click=lambda _: page.pop_dialog()),
+                    ],
+                )
+                if not is_closed:
+                    try:
+                        page.show_dialog(dlg)
+                    except RuntimeError:
+                        pass
             else:
-                show_snack("No receivers found. Please enter IP manually.")
+                if auto:
+                    await update_ui_status()
+                    show_snack("No receiver auto-detected. Enter IP or click Scan.")
+                else:
+                    show_snack("No receivers found. Please enter IP manually.")
         except Exception as ex:
             show_snack(f"Scan failed: {ex}")
         finally:
             discover_btn.disabled = False
             discover_btn.content = "Scan"
-            page.update()
+            safe_update()
+
+    # Discover Button
+    async def handle_discover(e):
+        await run_discovery(auto=False)
 
     discover_btn = ft.Button(
         content="Scan",
@@ -145,7 +211,7 @@ async def main(page: ft.Page):
         is_on = "ON" in power_btn.content
         power_btn.disabled = True
         power_btn.content = "..."
-        page.update()
+        safe_update()
         
         if is_on:
             await asyncio.to_thread(onkyo.power_off)
@@ -155,7 +221,7 @@ async def main(page: ft.Page):
         await asyncio.sleep(1) # Let the receiver register state change
         await update_ui_status()
         power_btn.disabled = False
-        page.update()
+        safe_update()
 
     power_btn = ft.Button(
         content="POWER",
@@ -176,7 +242,7 @@ async def main(page: ft.Page):
     def on_volume_drag(e):
         vol = int(e.control.value)
         volume_text.value = f"{vol}"
-        page.update()
+        safe_update()
 
     async def on_volume_drag_end(e):
         vol = int(e.control.value)
@@ -192,7 +258,7 @@ async def main(page: ft.Page):
         new_vol = max(0, min(80, current_vol + delta))
         volume_slider.value = new_vol
         volume_text.value = f"{new_vol}"
-        page.update()
+        safe_update()
         await asyncio.to_thread(onkyo.set_volume, new_vol)
 
     vol_down_btn = ft.IconButton(
@@ -218,7 +284,7 @@ async def main(page: ft.Page):
         selected_src = e.control.data
         for btn in source_buttons:
             btn.style = active_btn_style if btn.data == selected_src else inactive_btn_style
-        page.update()
+        safe_update()
         await asyncio.to_thread(onkyo.set_source, selected_src)
 
     source_buttons = []
@@ -227,6 +293,8 @@ async def main(page: ft.Page):
             ft.Button(
                 content=src.value.upper(),
                 data=src,
+                expand=True,
+                height=42,
                 style=inactive_btn_style,
                 on_click=handle_source_click,
             )
@@ -239,7 +307,7 @@ async def main(page: ft.Page):
         selected_mode = e.control.data
         for btn in mode_buttons:
             btn.style = active_btn_style if btn.data == selected_mode else inactive_btn_style
-        page.update()
+        safe_update()
         await asyncio.to_thread(onkyo.set_listening_mode, selected_mode)
 
     # Popular modes to display as buttons
@@ -258,6 +326,8 @@ async def main(page: ft.Page):
             ft.Button(
                 content=mode.name.replace("_", " "),
                 data=mode,
+                expand=True,
+                height=42,
                 style=inactive_btn_style,
                 on_click=handle_mode_click,
             )
@@ -273,13 +343,14 @@ async def main(page: ft.Page):
         # Deselect grid mode buttons
         for btn in mode_buttons:
             btn.style = inactive_btn_style
-        page.update()
+        safe_update()
         
         await asyncio.to_thread(onkyo.set_listening_mode, mode_enum)
 
     extra_modes = [m for m in ListeningMode if m not in popular_modes]
     extra_mode_dropdown = ft.Dropdown(
         label="Other Audio Modes",
+        expand=True,
         height=45,
         text_size=12,
         label_style=ft.TextStyle(color=TEXT_MUTED, size=12),
@@ -318,8 +389,6 @@ async def main(page: ft.Page):
                 bgcolor=CARD_BG,
                 border_radius=12,
             ),
-            
-            ft.Container(height=10),
 
             # Sources Card
             ft.Container(
@@ -327,23 +396,14 @@ async def main(page: ft.Page):
                     [
                         ft.Text("INPUT SOURCE", size=11, color=TEXT_MUTED, weight=ft.FontWeight.BOLD, style=ft.TextStyle(letter_spacing=1.5)),
                         ft.Container(height=4),
-                        ft.GridView(
-                            controls=source_buttons,
-                            runs_count=3,
-                            max_extent=140,
-                            child_aspect_ratio=2.2,
-                            spacing=8,
-                            run_spacing=8,
-                        ),
-                    ]
+                        build_button_grid(source_buttons, columns=3),
+                    ],
+                    spacing=6,
                 ),
                 padding=18,
                 bgcolor=CARD_BG,
                 border_radius=12,
-                expand=True,
             ),
-            
-            ft.Container(height=10),
 
             # Modes Card
             ft.Container(
@@ -351,34 +411,35 @@ async def main(page: ft.Page):
                     [
                         ft.Text("LISTENING MODE", size=11, color=TEXT_MUTED, weight=ft.FontWeight.BOLD, style=ft.TextStyle(letter_spacing=1.5)),
                         ft.Container(height=4),
-                        ft.GridView(
-                            controls=mode_buttons,
-                            runs_count=3,
-                            max_extent=140,
-                            child_aspect_ratio=2.2,
-                            spacing=8,
-                            run_spacing=8,
-                        ),
-                        ft.Container(height=5),
-                        extra_mode_dropdown,
-                    ]
+                        build_button_grid(mode_buttons, columns=3),
+                        ft.Container(height=4),
+                        ft.Row([extra_mode_dropdown]),
+                    ],
+                    spacing=6,
                 ),
                 padding=18,
                 bgcolor=CARD_BG,
                 border_radius=12,
-                expand=True,
             ),
         ],
+        spacing=12,
+        scroll=ft.ScrollMode.AUTO,
+        expand=True,
         disabled=True, # Starts disabled, will enable once confirmed online
     )
 
     # Toast Notifier
     def show_snack(message):
+        if is_closed:
+            return
         snack = ft.SnackBar(
             content=ft.Text(message, color=ft.Colors.WHITE),
             bgcolor=ft.Colors.BLUE_GREY_800,
         )
-        page.show_dialog(snack)
+        try:
+            page.show_dialog(snack)
+        except RuntimeError:
+            pass
 
     # --- Status Syncing ---
     async def update_ui_status():
@@ -477,81 +538,88 @@ async def main(page: ft.Page):
                     btn.style = inactive_btn_style
                 extra_mode_dropdown.value = None
                 
+        except asyncio.CancelledError:
+            raise
         except Exception as e:
             print(f"Status update task error: {e}")
         finally:
             is_updating = False
-            page.update()
+            safe_update()
 
     # Background update listener loop
     async def listen_for_updates():
-        # First query status once to populate the UI at startup
-        await update_ui_status()
-        
-        while True:
+        try:
             if not onkyo.ip:
-                await asyncio.sleep(2)
-                continue
-
-            if not onkyo.is_online:
-                # If receiver is offline, try to re-query status and wait a bit
+                await run_discovery(auto=True)
+            else:
                 await update_ui_status()
-                await asyncio.sleep(5)
-                continue
-            
-            # Read messages from the socket (timeout is 1 second)
-            msg = await asyncio.to_thread(onkyo.get_message, 1.0)
-            if msg:
-                cmd_name, val = msg
-                try:
-                    if cmd_name == 'system-power':
-                        is_on = "on" in str(val).lower()
-                        if is_on:
-                            power_btn.content = "POWER ON"
-                            power_btn.icon = ft.Icons.POWER_SETTINGS_NEW
-                            power_btn.style = ft.ButtonStyle(bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE)
-                        else:
-                            power_btn.content = "STANDBY"
-                            power_btn.icon = ft.Icons.POWER_SETTINGS_NEW
-                            power_btn.style = ft.ButtonStyle(bgcolor=ft.Colors.RED_700, color=ft.Colors.WHITE)
-                    
-                    elif cmd_name == 'master-volume':
-                        try:
-                            vol = int(val)
-                            volume_slider.value = vol
-                            volume_text.value = f"{vol}"
-                        except ValueError:
-                            pass
-                    
-                    elif cmd_name == 'input-selector':
-                        active_src_str = str(val).lower()
-                        for btn in source_buttons:
-                            if btn.data.value.lower() in active_src_str:
-                                btn.style = active_btn_style
+
+            while not is_closed:
+                if not onkyo.ip:
+                    await asyncio.sleep(2)
+                    continue
+
+                if not onkyo.is_online:
+                    # If receiver is offline, try to re-query status and wait a bit
+                    await update_ui_status()
+                    await asyncio.sleep(5)
+                    continue
+
+                # Read messages from the socket (timeout is 1 second)
+                msg = await asyncio.to_thread(onkyo.get_message, 1.0)
+                if msg:
+                    cmd_name, val = msg
+                    try:
+                        if cmd_name == 'system-power':
+                            is_on = "on" in str(val).lower()
+                            if is_on:
+                                power_btn.content = "POWER ON"
+                                power_btn.icon = ft.Icons.POWER_SETTINGS_NEW
+                                power_btn.style = ft.ButtonStyle(bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE)
                             else:
-                                btn.style = inactive_btn_style
-                    
-                    elif cmd_name == 'listening-mode':
-                        active_mode_str = str(val).lower()
-                        found_mode = None
-                        for btn in mode_buttons:
-                            if btn.data.value.lower() in active_mode_str:
-                                btn.style = active_btn_style
-                                found_mode = btn.data
-                            else:
-                                btn.style = inactive_btn_style
+                                power_btn.content = "STANDBY"
+                                power_btn.icon = ft.Icons.POWER_SETTINGS_NEW
+                                power_btn.style = ft.ButtonStyle(bgcolor=ft.Colors.RED_700, color=ft.Colors.WHITE)
                         
-                        if not found_mode:
-                            for m in extra_modes:
-                                if m.value.lower() in active_mode_str:
-                                    extra_mode_dropdown.value = m.name
-                                    break
-                        else:
-                            extra_mode_dropdown.value = None
-                    
-                    page.update()
-                except Exception as e:
-                    print(f"Error handling unsolicited message: {e}")
+                        elif cmd_name == 'master-volume':
+                            try:
+                                vol = int(val)
+                                volume_slider.value = vol
+                                volume_text.value = f"{vol}"
+                            except ValueError:
+                                pass
+                        
+                        elif cmd_name == 'input-selector':
+                            active_src_str = str(val).lower()
+                            for btn in source_buttons:
+                                if btn.data.value.lower() in active_src_str:
+                                    btn.style = active_btn_style
+                                else:
+                                    btn.style = inactive_btn_style
+                        
+                        elif cmd_name == 'listening-mode':
+                            active_mode_str = str(val).lower()
+                            found_mode = None
+                            for btn in mode_buttons:
+                                if btn.data.value.lower() in active_mode_str:
+                                    btn.style = active_btn_style
+                                    found_mode = btn.data
+                                else:
+                                    btn.style = inactive_btn_style
+                            
+                            if not found_mode:
+                                for m in extra_modes:
+                                    if m.value.lower() in active_mode_str:
+                                        extra_mode_dropdown.value = m.name
+                                        break
+                            else:
+                                extra_mode_dropdown.value = None
+                        
+                        safe_update()
+                    except Exception as e:
+                        print(f"Error handling unsolicited message: {e}")
+        except asyncio.CancelledError:
+            pass
 
     # --- Root Layout ---
     root_container = ft.Container(
@@ -574,6 +642,7 @@ async def main(page: ft.Page):
                                     discover_btn,
                                     power_btn,
                                 ],
+                                spacing=8,
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             ),
                         ],
@@ -597,6 +666,8 @@ async def main(page: ft.Page):
     )
 
     def handle_close(e):
+        nonlocal is_closed
+        is_closed = True
         onkyo.disconnect()
 
     page.on_close = handle_close

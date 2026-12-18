@@ -1,6 +1,78 @@
-import eiscp
+import select
+import socket
 import threading
+import time
+import eiscp
 from constants import Source, ListeningMode
+
+try:
+    import netifaces
+except ImportError:
+    netifaces = None
+
+
+def discover_receivers(timeout: float = 2.5) -> list[dict]:
+    """Discover eISCP-compatible Onkyo/Pioneer receivers via UDP broadcast."""
+    targets = ["255.255.255.255"]
+    if netifaces is not None:
+        try:
+            for iface in netifaces.interfaces():
+                ifaddrs = netifaces.ifaddresses(iface).get(netifaces.AF_INET, [])
+                for addr_info in ifaddrs:
+                    bcast = addr_info.get("broadcast")
+                    if bcast and bcast not in targets:
+                        targets.append(bcast)
+        except Exception:
+            pass
+
+    probes = (
+        eiscp.core.eISCPPacket("!xECNQSTN").get_raw(),
+        eiscp.core.eISCPPacket("!pECNQSTN").get_raw(),
+    )
+
+    found: dict[str, dict] = {}
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.setblocking(False)
+        sock.bind(("", 0))
+
+        for target in targets:
+            for probe in probes:
+                try:
+                    sock.sendto(probe, (target, eiscp.eISCP.ONKYO_PORT))
+                except OSError:
+                    pass
+
+        deadline = time.monotonic() + max(0.2, timeout)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            ready, _, _ = select.select([sock], [], [], remaining)
+            if not ready:
+                break
+            try:
+                data, addr = sock.recvfrom(1024)
+            except OSError:
+                break
+            try:
+                info = eiscp.core.parse_info(data)
+            except Exception:
+                continue
+
+            identifier = info.get("identifier") or addr[0]
+            found[identifier] = {
+                "host": addr[0],
+                "port": int(info.get("iscp_port") or eiscp.eISCP.ONKYO_PORT),
+                "model": info.get("model_name") or "AV Receiver",
+                "identifier": identifier,
+            }
+    finally:
+        sock.close()
+
+    return list(found.values())
 
 class OnkyoController:
     def __init__(self, ip_address: str = ""):
