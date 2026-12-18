@@ -1,16 +1,19 @@
 # AVR Remote
 
-**Version:** `0.1.0`
+**Version:** `0.2.0`
 
 Unofficial cross-platform remote control for network-enabled Onkyo and Pioneer AV receivers using the eISCP protocol, built with Python and [Flet](https://flet.dev/).
 
 ## Features
 
-- **Power Control:** Toggle standby / power on and monitor live power state.
-- **Master Volume:** Smooth slider and `-` / `+` step buttons with live receiver sync.
-- **Input Source Selection:** Quick grid for common inputs (`GAME`, `AUX`, `PC`, `TV/CD`, `NET`, `USB`).
-- **Listening Modes:** Quick-select grid for popular modes plus dropdown for additional DSP/surround modes.
-- **Network Discovery & Persistent IP:** Manual IP entry or eISCP broadcast scan (`Scan`), persisted locally via Flet `SharedPreferences`.
+- **Power & Mute Control:** Toggle standby / power on, instant mute, and live receiver status sync.
+- **Master Volume & Safety Limit:** Smooth slider and `-` / `+` step buttons with a configurable max-volume cap (default `55`).
+- **Live Audio & Video Signal Info:** Displays the active input codec and channel layout (e.g. `Network · Stereo · 2.1 ch`).
+- **Quick Scenes:** One-tap `Movie`, `Night`, and `Music` presets combining mode, dimmer, Dynamic Volume, Late Night, and channel trims.
+- **Input Sources & Listening Modes:** 9-source grid (`BD/DVD`, `CBL/SAT`, `GAME`, `PC`, `AUX`, `TV/CD`, `NET`, `USB`, `TUNER`), THX / Surround modes, and dropdown for extra DSP modes.
+- **Sound Tuning Tab:** Dedicated controls for Center (`CTL`), Subwoofer (`SWL`), Bass & Treble (`TFR`), Audyssey Dynamic Volume / Dynamic EQ / 2EQ, Late Night, Music Optimizer, Cinema Filter, Display Dimmer, and Sleep Timer.
+- **Network Discovery & Persistent IP:** Manual IP entry or automatic eISCP broadcast scan (`Scan`), persisted locally via Flet `SharedPreferences`.
+- **Desktop Keyboard Shortcuts:** `Arrow Up` / `Arrow Down` for volume and `M` for mute.
 
 ## Requirements
 
@@ -51,6 +54,7 @@ The workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) bui
 
 ## Changelog
 
+- **0.2.0** — Tailored for Onkyo TX-NR609: added Mute, live Audio/Video signal info, Display Dimmer, Sleep Timer, Quick Scenes (`Movie`, `Night`, `Music`), Max Volume limit, 9-source grid, THX mode, keyboard shortcuts, and a dedicated `Sound` tab (Center/Subwoofer/Bass/Treble, Audyssey Dynamic Volume & EQ, Late Night, Music Optimizer, Cinema Filter).
 - **0.1.0** — Initial release with eISCP network auto-discovery, persistent receiver IP, power control, master volume, input source selection, and listening mode controls.
 
 ## Licenses
