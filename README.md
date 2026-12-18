@@ -49,7 +49,7 @@ docker compose up -d
 
 Then open `http://<your-server-ip>:8080` in any browser on your LAN.
 
-- **`network_mode: host`** is enabled in [`docker-compose.yml`](docker-compose.yml) for Linux hosts so UDP broadcast auto-discovery works across your LAN. On macOS/Windows Docker Desktop, switch to `ports: ["8080:8080"]` and enter the receiver IP in the web UI (or set `ONKYO_IP`).
+- [`docker-compose.yml`](docker-compose.yml) uses standard port mapping (`"${PORT:-8080}:8080"`) — set `ONKYO_IP` in `environment:` or enter the receiver IP once in the Web UI. (If you want UDP broadcast auto-discovery on a Linux host without entering an IP, switch to `network_mode: host` as noted in `docker-compose.yml`.)
 - Configuration (`receiver_ip`, `max_volume`) is persisted in `./data/config.json`.
 
 ### Run Web Server Directly

@@ -5,15 +5,14 @@ services:
     # build: .
     container_name: avr-remote
     restart: unless-stopped
-    # Linux hosts (NAS, Raspberry Pi, Proxmox): enables UDP broadcast auto-discovery on the LAN.
-    network_mode: host
-    # On macOS / Windows Docker Desktop, comment out `network_mode: host` and use `ports:` instead:
-    # ports:
-    #   - "8080:8080"
+    ports:
+      - "${PORT:-8080}:8080"
+    # Optional on Linux hosts if you also want UDP broadcast auto-discovery (`Scan`) without setting ONKYO_IP:
+    # Remove `ports:` above, uncomment `network_mode: host`, and pass `PORT` via `environment:`:
+    # network_mode: host
     environment:
-      - PORT=${PORT:-8080}
       - DATA_DIR=/data
-      # Optional default IP before auto-discovery or UI save:
+      # Set your receiver IP here or enter it in the Web UI (persisted in ./data/config.json):
       # - ONKYO_IP=192.168.1.50
     volumes:
       - ./data:/data
