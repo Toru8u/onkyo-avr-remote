@@ -11,7 +11,7 @@ services:
     # ports:
     #   - "8080:8080"
     environment:
-      - PORT=8080
+      - PORT=${PORT:-8080}
       - DATA_DIR=/data
       # Optional default IP before auto-discovery or UI save:
       # - ONKYO_IP=192.168.1.50

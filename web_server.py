@@ -597,7 +597,12 @@ def create_server(host: str | None = None, port: int | None = None, data_dir: Pa
 
     bridge = ReceiverBridge(resolved_data)
     bridge.start()
-    return AVRThreadingServer((resolved_host, resolved_port), AVRRequestHandler, bridge)
+    print(f"Binding AVR Remote Web v{APP_VERSION} to http://{resolved_host}:{resolved_port}", flush=True)
+    try:
+        return AVRThreadingServer((resolved_host, resolved_port), AVRRequestHandler, bridge)
+    except Exception:
+        bridge.stop()
+        raise
 
 
 def main() -> None:
