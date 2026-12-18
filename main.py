@@ -47,7 +47,7 @@ async def main(page: ft.Page):
 
     async def load_saved_ip() -> str:
         try:
-            saved = await prefs.get("receiver_ip")
+            saved = await asyncio.wait_for(prefs.get("receiver_ip"), timeout=2.0)
             if isinstance(saved, str) and saved.strip():
                 return saved.strip()
         except Exception:
