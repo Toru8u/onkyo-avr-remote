@@ -26,6 +26,7 @@ from controller import OnkyoController, discover_receivers
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 INDEX_FILE = WEB_DIR / "index.html"
+ICON_FILE = WEB_DIR / "icon.png"
 
 POPULAR_MODES = [
     ListeningMode.STEREO,
@@ -516,6 +517,19 @@ class AVRRequestHandler(BaseHTTPRequestHandler):
                 "text/html; charset=utf-8",
                 INDEX_FILE.read_bytes(),
             )
+            return
+
+        if route in ("/icon.png", "/favicon.ico"):
+            if not ICON_FILE.exists():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "web/icon.png not found"})
+                return
+            body = ICON_FILE.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         if route == "/api/health":
