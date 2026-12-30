@@ -364,12 +364,326 @@
       z-index: 10;
     }
 
+    nav.tab-bar.has-3-tabs {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
     nav.tab-bar button {
       background: transparent;
       color: var(--muted);
       padding: 10px;
       border-radius: 10px;
     }
+
+    nav.tab-bar button[hidden] { display: none; }
+
+    /* Radio Tab */
+    #tab-radio { min-width: 0; overflow-x: clip; }
+    .radio-onkyo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .radio-vol-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .radio-vol-val {
+      min-width: 34px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .radio-vol-val.is-muted { color: #fca5a5; }
+    .radio-stream-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 4px 4px 9px;
+      min-width: 0;
+    }
+    .radio-stream-url {
+      flex: 1 1 0;
+      min-width: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .radio-now {
+      background: var(--bg);
+      border: 1px solid #24324a;
+      border-radius: 10px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .radio-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .radio-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      color: var(--muted);
+      border: 1px solid #2a3952;
+      white-space: nowrap;
+    }
+    .radio-pill.ok { color: #4ade80; border-color: #16a34a; background: #0f291c; }
+    .radio-pill.warn { color: #facc15; border-color: #ca8a04; background: #29220d; }
+    .radio-pill.err { color: #fca5a5; border-color: #b91c1c; background: #2f1417; }
+    .radio-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .radio-artist {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .radio-transport {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .radio-transport button {
+      min-width: 0;
+      min-height: 50px;
+      padding: 6px 2px;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .radio-transport .r-icon { font-size: 15px; line-height: 1; }
+    .radio-transport .r-lbl { font-size: 10px; line-height: 1.1; white-space: nowrap; }
+    .radio-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 6px;
+    }
+    .radio-options button {
+      min-width: 0;
+      padding: 8px 6px;
+      font-size: 11px;
+    }
+    .radio-subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid #24324a;
+    }
+    .radio-subtab {
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 4px;
+      font-size: 11px;
+      min-width: 0;
+    }
+    .radio-subtab[aria-selected="true"] {
+      background: var(--btn-hover);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .radio-pane[hidden] { display: none; }
+    .radio-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .radio-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .radio-pl-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid #24324a;
+      min-width: 0;
+    }
+    .radio-pl-row.selected { border-color: var(--accent); background: #102437; }
+    .radio-pl-select {
+      flex: 1 1 0;
+      min-width: 0;
+      justify-content: space-between;
+      text-align: left;
+      background: transparent;
+      padding: 6px;
+      overflow: hidden;
+    }
+    .radio-pl-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .radio-pl-count {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .radio-small-btn, a.radio-small-link {
+      min-height: 32px;
+      min-width: 30px;
+      padding: 4px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid transparent;
+    }
+    .radio-small-btn.danger { color: #fca5a5; border-color: #7f1d1d; background: transparent; }
+    .radio-small-btn.primary { background: var(--active-bg); color: #fff; }
+    .radio-track-scroll {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .radio-track-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .radio-track-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      justify-content: flex-start;
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid transparent;
+      padding: 6px 8px;
+      gap: 7px;
+    }
+    .radio-track-btn.playing { border-color: var(--accent); background: #102437; }
+    .radio-track-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      min-width: 18px;
+      flex-shrink: 0;
+    }
+    .radio-track-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .radio-track-title {
+      font-size: 12px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .radio-track-artist {
+      font-size: 10px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .radio-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .radio-field label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .radio-input {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .radio-input[type="file"] { overflow: hidden; }
+    .radio-msg {
+      font-size: 11px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid #24324a;
+      word-break: break-word;
+    }
+    .radio-msg.ok { border-color: #16a34a; color: #bbf7d0; background: #0f291c; }
+    .radio-msg.err { border-color: #b91c1c; color: #fecaca; background: #2f1417; }
+    .radio-msg[hidden] { display: none; }
+    .radio-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+    .radio-progress[hidden] { display: none; }
+    .radio-sr-item {
+      background: var(--bg);
+      border: 1px solid #24324a;
+      border-radius: 8px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .radio-sr-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .radio-sr-thumb {
+      width: 56px;
+      height: 42px;
+      border-radius: 5px;
+      object-fit: cover;
+      background: #0b0f19;
+      flex-shrink: 0;
+    }
+    .radio-sr-meta { flex: 1 1 0; min-width: 0; }
+    .radio-sr-title { font-size: 12px; font-weight: 600; line-height: 1.2; word-break: break-word; }
+    .radio-sr-chan { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .radio-sr-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .radio-sr-form { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #24324a; padding-top: 6px; }
+    .radio-footer {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      padding: 4px 2px;
+      line-height: 1.4;
+    }
+    .radio-footer a { color: var(--accent); }
 
     nav.tab-bar button.active {
       background: var(--active-bg);
@@ -598,15 +912,177 @@
           <div id="video-detail" class="detail-text">--</div>
         </div>
       </section>
+
+      <section id="tab-radio" class="tab-panel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Onkyo Quick Control</h2>
+            <button id="radio-onkyo-start-btn" type="button" class="active">Onkyo &rarr; NET</button>
+          </div>
+          <div class="radio-onkyo-bar">
+            <div class="radio-vol-controls requires-online">
+              <button id="radio-vol-down" type="button" class="icon-btn" aria-label="Volume Down">-</button>
+              <span id="radio-vol-val" class="radio-vol-val">--</span>
+              <button id="radio-vol-up" type="button" class="icon-btn" aria-label="Volume Up">+</button>
+              <button id="radio-mute-btn" type="button" class="icon-btn" aria-label="Mute" aria-pressed="false">M</button>
+            </div>
+            <span class="radio-pill" id="radio-clients-pill">Clients: 0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">WebRadio Player</h2>
+            <span id="radio-state-pill" class="radio-pill">Bereit</span>
+          </div>
+
+          <div class="radio-stream-bar">
+            <span id="radio-stream-url" class="radio-stream-url"></span>
+            <button id="radio-copy-btn" type="button" class="radio-small-btn">Kopieren</button>
+          </div>
+
+          <div class="radio-now">
+            <div class="radio-pills">
+              <span id="radio-mode-pill" class="radio-pill">Leerlauf</span>
+              <span id="radio-pl-pill" class="radio-pill" hidden></span>
+              <span id="radio-cache-pill" class="radio-pill ok" hidden>Cache</span>
+            </div>
+            <p id="radio-track-title" class="radio-title">Keine Wiedergabe</p>
+            <p id="radio-track-artist" class="radio-artist">Wähle eine Playlist oder starte eine URL.</p>
+          </div>
+
+          <div class="radio-transport" role="group" aria-label="Radio Transport">
+            <button id="radio-prev-btn" type="button" aria-label="Zurück"><span class="r-icon" aria-hidden="true">&#9198;</span><span class="r-lbl">Zurück</span></button>
+            <button id="radio-play-btn" type="button" class="active" aria-label="Play"><span class="r-icon" aria-hidden="true">&#9654;</span><span class="r-lbl">Play</span></button>
+            <button id="radio-pause-btn" type="button" aria-label="Pause"><span class="r-icon" aria-hidden="true">&#9208;</span><span class="r-lbl">Pause</span></button>
+            <button id="radio-stop-btn" type="button" aria-label="Stop"><span class="r-icon" aria-hidden="true">&#9209;</span><span class="r-lbl">Stop</span></button>
+            <button id="radio-next-btn" type="button" aria-label="Weiter"><span class="r-icon" aria-hidden="true">&#9197;</span><span class="r-lbl">Weiter</span></button>
+          </div>
+
+          <div class="radio-options">
+            <button id="radio-shuffle-btn" type="button" aria-pressed="false">Shuffle</button>
+            <button id="radio-loop-btn" type="button" aria-pressed="false">Loop</button>
+            <button id="radio-monitor-btn" type="button" aria-pressed="false">Mithören: Aus</button>
+          </div>
+
+          <audio id="radio-monitor-audio" preload="none" hidden></audio>
+          <div id="radio-error" class="radio-msg err" role="alert" hidden></div>
+        </div>
+
+        <div class="card">
+          <div class="radio-subtabs" role="tablist" aria-label="Radio Bibliothek">
+            <button id="radio-tab-pl" type="button" role="tab" class="radio-subtab" aria-selected="true">Playlists</button>
+            <button id="radio-tab-search" type="button" role="tab" class="radio-subtab" aria-selected="false">Suche</button>
+            <button id="radio-tab-import" type="button" role="tab" class="radio-subtab" aria-selected="false">URL / CSV</button>
+          </div>
+
+          <div id="radio-pane-pl" class="radio-pane">
+            <div class="card-head">
+              <span class="sub-label">Gespeicherte Playlists</span>
+              <div style="display:flex;gap:5px;">
+                <button id="radio-new-pl-btn" type="button" class="radio-small-btn primary">+ Neu</button>
+                <button id="radio-refresh-pl-btn" type="button" class="radio-small-btn">↻</button>
+              </div>
+            </div>
+            <ul id="radio-pl-list" class="radio-list"></ul>
+            <div id="radio-pl-empty" class="detail-text" hidden>Noch keine Playlists gespeichert.</div>
+            <hr class="divider">
+            <div id="radio-track-panel" hidden>
+              <div id="radio-track-heading" class="sub-label" style="margin-bottom:6px;">Titel</div>
+              <ul id="radio-track-list" class="radio-track-scroll"></ul>
+            </div>
+          </div>
+
+          <div id="radio-pane-search" class="radio-pane" hidden>
+            <div id="radio-key-saved" class="radio-onkyo-bar" hidden>
+              <span id="radio-key-saved-text" class="detail-text">API-Key aktiv</span>
+              <div style="display:flex;gap:4px;">
+                <button id="radio-key-edit-btn" type="button" class="radio-small-btn">Ändern</button>
+                <button id="radio-key-del-btn" type="button" class="radio-small-btn danger">✕</button>
+              </div>
+            </div>
+            <form id="radio-key-form" class="radio-field" hidden>
+              <label for="radio-key-input">YouTube Data API v3 Key</label>
+              <div style="display:flex;gap:5px;">
+                <input id="radio-key-input" type="password" class="radio-input" placeholder="AIza..." autocomplete="off" required>
+                <button type="submit" class="radio-small-btn primary">Save</button>
+              </div>
+              <span class="detail-text">Wird serverseitig unter /data/settings.json gespeichert.</span>
+            </form>
+            <search>
+              <form id="radio-search-form" class="radio-field">
+                <label for="radio-search-input">YouTube-Suche</label>
+                <div style="display:flex;gap:5px;">
+                  <input id="radio-search-input" type="search" class="radio-input" placeholder="Song, Artist oder 24/7 Live..." required>
+                  <button id="radio-search-btn" type="submit" class="active">Suchen</button>
+                </div>
+                <label class="switch-row" style="padding:2px 0;justify-content:flex-start;gap:6px;">
+                  <input id="radio-music-only" type="checkbox" checked>
+                  <span class="detail-text">Nur Musik (für Livestreams abwählen)</span>
+                </label>
+              </form>
+            </search>
+            <div id="radio-search-msg" class="radio-msg" role="status" hidden></div>
+            <ul id="radio-search-results" class="radio-list"></ul>
+          </div>
+
+          <div id="radio-pane-import" class="radio-pane" hidden>
+            <form id="radio-url-form" class="radio-field">
+              <label for="radio-url-input">Quick-Play (YouTube URL / 24/7 Live)</label>
+              <div style="display:flex;gap:5px;">
+                <input id="radio-url-input" type="url" class="radio-input" placeholder="https://www.youtube.com/watch?v=..." required>
+                <button type="submit" class="active">Play</button>
+              </div>
+            </form>
+            <hr class="divider">
+            <form id="radio-csv-form" class="radio-field">
+              <label for="radio-csv-file">CSV-Import (YouTube oder Exportify)</label>
+              <input id="radio-csv-file" type="file" class="radio-input" accept=".csv,text/csv" required>
+              <input id="radio-csv-name" type="text" class="radio-input" placeholder="Playlist-Name (optional)">
+              <button id="radio-csv-submit" type="submit" class="active">CSV importieren</button>
+            </form>
+            <progress id="radio-csv-progress" class="radio-progress" max="100" value="0" hidden></progress>
+            <div id="radio-csv-msg" class="radio-msg" role="status" hidden></div>
+          </div>
+        </div>
+
+        <div class="radio-footer">
+          Optionale Suche nutzt YouTube API Services &middot;
+          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms</a> &middot;
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy</a>
+        </div>
+      </section>
     </main>
 
-    <nav class="tab-bar" aria-label="Views">
+    <nav id="tab-bar" class="tab-bar" aria-label="Views">
       <button id="nav-remote" type="button" class="active">Remote</button>
       <button id="nav-sound" type="button">Sound</button>
+      <button id="nav-radio" type="button" hidden>Radio</button>
     </nav>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="radio-delete-dialog" closedby="any" aria-labelledby="radio-del-title">
+    <h2 id="radio-del-title" class="dialog-title">Playlist löschen?</h2>
+    <p id="radio-del-text" class="detail-text" style="margin-bottom:14px;"></p>
+    <form method="dialog" class="dialog-actions" style="gap:8px;">
+      <button value="cancel" autofocus>Abbrechen</button>
+      <button value="delete" class="power-off">Löschen</button>
+    </form>
+  </dialog>
+
+  <dialog id="radio-new-pl-dialog" closedby="any" aria-labelledby="radio-new-pl-title">
+    <h2 id="radio-new-pl-title" class="dialog-title">Neue Playlist</h2>
+    <form id="radio-new-pl-form" class="radio-field">
+      <input id="radio-new-pl-input" type="text" class="radio-input" placeholder="Playlist-Name" maxlength="80" required autofocus>
+      <div id="radio-new-pl-err" class="radio-msg err" role="alert" hidden></div>
+      <div class="dialog-actions" style="gap:8px;margin-top:8px;">
+        <button id="radio-new-pl-cancel" type="button">Abbrechen</button>
+        <button type="submit" class="active">Erstellen</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="discover-dialog" closedby="any" aria-labelledby="discover-title">
     <h2 id="discover-title" class="dialog-title">Select Receiver</h2>
@@ -675,11 +1151,16 @@
     }
 
     function switchTab(name) {
-      const isRemote = name === "remote";
-      el("tab-remote").hidden = !isRemote;
-      el("tab-sound").hidden = isRemote;
-      el("nav-remote").classList.toggle("active", isRemote);
-      el("nav-sound").classList.toggle("active", !isRemote);
+      el("tab-remote").hidden = name !== "remote";
+      el("tab-sound").hidden = name !== "sound";
+      el("tab-radio").hidden = name !== "radio";
+      el("nav-remote").classList.toggle("active", name === "remote");
+      el("nav-sound").classList.toggle("active", name === "sound");
+      el("nav-radio").classList.toggle("active", name === "radio");
+      if (name === "radio" && state.meta?.webradio_enabled) {
+        radioFetchStatus();
+        radioFetchPlaylists();
+      }
     }
 
     function buildDynamicControls(meta) {
@@ -822,6 +1303,12 @@
       muteBtn.classList.toggle("muted-active", muted);
       muteBtn.setAttribute("aria-pressed", String(muted));
 
+      el("radio-vol-val").textContent = (s.volume !== null && s.volume !== undefined) ? String(s.volume) : "--";
+      el("radio-vol-val").classList.toggle("is-muted", muted);
+      el("radio-mute-btn").classList.toggle("muted-active", muted);
+      el("radio-mute-btn").setAttribute("aria-pressed", String(muted));
+      el("radio-onkyo-start-btn").disabled = !s.online;
+
       if (meta) {
         const dimmerLabel = (meta.dimmer_levels.find((d) => d.code === s.dimmer) || { label: "Bright" }).label;
         el("dimmer-quick-btn").textContent = `Dim: ${dimmerLabel}`;
@@ -872,6 +1359,7 @@
     function wireEvents() {
       el("nav-remote").addEventListener("click", () => switchTab("remote"));
       el("nav-sound").addEventListener("click", () => switchTab("sound"));
+      el("nav-radio").addEventListener("click", () => switchTab("radio"));
       el("max-vol-chip").addEventListener("click", () => switchTab("sound"));
 
       el("ip-input").addEventListener("focus", () => { state.ipFocused = true; });
@@ -1046,6 +1534,624 @@
       };
     }
 
+    // ── Optional WebRadio Tab (enabled via WEBRADIO_URL) ──────────
+    const radioState = {
+      status: null,
+      playlists: [],
+      selectedSlug: null,
+      selectedDetail: null,
+      monitorOn: false,
+      searchResults: [],
+      openSearchIdx: -1,
+      apiKeyStatus: { configured: false, source: "none" },
+      pendingDeleteSlug: null,
+      pendingTrack: null,
+      pollTimer: null,
+      importTimer: null,
+    };
+
+    const RADIO_STATE_LABELS = {
+      idle: { text: "Bereit", cls: "" },
+      buffering: { text: "Lädt…", cls: "warn" },
+      playing: { text: "Läuft", cls: "ok" },
+      paused: { text: "Pausiert", cls: "warn" },
+      error: { text: "Fehler", cls: "err" },
+    };
+
+    async function radioApi(path, opts = {}) {
+      const res = await fetch(`/radio${path}`, opts);
+      const text = await res.text();
+      let data = null;
+      if (text) {
+        try { data = JSON.parse(text); } catch { data = { detail: text }; }
+      }
+      if (!res.ok) throw new Error((data && (data.detail || data.error)) || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function radioMsg(node, text, kind = "") {
+      node.textContent = text;
+      node.className = "radio-msg" + (kind ? ` ${kind}` : "");
+      node.hidden = false;
+    }
+
+    function radioSwitchSubtab(name) {
+      el("radio-pane-pl").hidden = name !== "pl";
+      el("radio-pane-search").hidden = name !== "search";
+      el("radio-pane-import").hidden = name !== "import";
+      el("radio-tab-pl").setAttribute("aria-selected", String(name === "pl"));
+      el("radio-tab-search").setAttribute("aria-selected", String(name === "search"));
+      el("radio-tab-import").setAttribute("aria-selected", String(name === "import"));
+      if (name === "search") radioFetchKeyStatus();
+    }
+
+    function radioRenderStatus(s) {
+      radioState.status = s;
+      const info = RADIO_STATE_LABELS[s.state] || RADIO_STATE_LABELS.idle;
+      el("radio-state-pill").textContent = info.text;
+      el("radio-state-pill").className = `radio-pill ${info.cls}`.trim();
+      el("radio-clients-pill").textContent = `Clients: ${s.connected_clients ?? 0}`;
+
+      el("radio-mode-pill").textContent = s.mode === "live" ? "24/7 Live" : s.mode === "playlist" ? "Playlist" : "Leerlauf";
+      el("radio-mode-pill").className = s.mode === "live" ? "radio-pill err" : "radio-pill";
+
+      if (s.playlist_name) {
+        el("radio-pl-pill").textContent = typeof s.track_index === "number" ? `${s.playlist_name} #${s.track_index + 1}` : s.playlist_name;
+        el("radio-pl-pill").hidden = false;
+      } else {
+        el("radio-pl-pill").hidden = true;
+      }
+
+      if (s.current_track) {
+        el("radio-track-title").textContent = s.current_track.title || s.current_track.url;
+        el("radio-track-artist").textContent = s.current_track.artist || (s.mode === "live" ? "Livestream" : "");
+        el("radio-cache-pill").hidden = !s.current_track.cached;
+      } else {
+        el("radio-track-title").textContent = "Keine Wiedergabe";
+        el("radio-track-artist").textContent = "Wähle eine Playlist oder starte eine URL.";
+        el("radio-cache-pill").hidden = true;
+      }
+
+      el("radio-shuffle-btn").classList.toggle("active", Boolean(s.shuffle));
+      el("radio-shuffle-btn").setAttribute("aria-pressed", String(Boolean(s.shuffle)));
+      el("radio-loop-btn").classList.toggle("active", Boolean(s.loop));
+      el("radio-loop-btn").setAttribute("aria-pressed", String(Boolean(s.loop)));
+
+      if (s.last_error) radioMsg(el("radio-error"), s.last_error, "err");
+      else el("radio-error").hidden = true;
+
+      for (const btn of el("radio-track-list").querySelectorAll(".radio-track-btn")) {
+        const idx = Number(btn.dataset.index);
+        btn.classList.toggle("playing", s.playlist_name === radioState.selectedSlug && s.track_index === idx && s.state !== "idle");
+      }
+    }
+
+    function radioRenderPlaylists() {
+      const list = el("radio-pl-list");
+      list.textContent = "";
+      if (!radioState.playlists.length) {
+        el("radio-pl-empty").hidden = false;
+        el("radio-track-panel").hidden = true;
+        return;
+      }
+      el("radio-pl-empty").hidden = true;
+      for (const p of radioState.playlists) {
+        const li = document.createElement("li");
+        li.className = "radio-pl-row" + (p.slug === radioState.selectedSlug ? " selected" : "");
+        const sel = document.createElement("button");
+        sel.type = "button";
+        sel.className = "radio-pl-select";
+        const nm = document.createElement("span");
+        nm.className = "radio-pl-name";
+        nm.textContent = p.name;
+        const cnt = document.createElement("span");
+        cnt.className = "radio-pl-count";
+        cnt.textContent = `${p.track_count}`;
+        sel.append(nm, cnt);
+        sel.addEventListener("click", () => radioSelectPlaylist(p.slug));
+
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "radio-small-btn primary";
+        play.textContent = "▶";
+        play.addEventListener("click", () => radioStartPlaylist(p.slug, 0));
+
+        const exp = document.createElement("a");
+        exp.className = "radio-small-link";
+        exp.href = `/radio/api/playlists/${encodeURIComponent(p.slug)}/export-csv`;
+        exp.download = `${p.slug}.csv`;
+        exp.textContent = "⬇";
+        exp.title = "CSV exportieren";
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "radio-small-btn danger";
+        del.textContent = "✕";
+        del.addEventListener("click", () => {
+          radioState.pendingDeleteSlug = p.slug;
+          el("radio-del-text").textContent = `Playlist „${p.name}“ wirklich löschen?`;
+          el("radio-delete-dialog").showModal();
+        });
+        li.append(sel, play, exp, del);
+        list.appendChild(li);
+      }
+    }
+
+    function radioRenderTracks() {
+      const detail = radioState.selectedDetail;
+      if (!detail) {
+        el("radio-track-panel").hidden = true;
+        el("radio-track-list").textContent = "";
+        return;
+      }
+      el("radio-track-heading").textContent = `${detail.name} (${detail.tracks.length} Titel)`;
+      const ul = el("radio-track-list");
+      ul.textContent = "";
+      detail.tracks.forEach((t, idx) => {
+        const li = document.createElement("li");
+        li.className = "radio-track-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "radio-track-btn";
+        btn.dataset.index = String(idx);
+        const num = document.createElement("span");
+        num.className = "radio-track-num";
+        num.textContent = String(idx + 1).padStart(2, "0");
+        const wrap = document.createElement("span");
+        wrap.className = "radio-track-text";
+        const tt = document.createElement("span");
+        tt.className = "radio-track-title";
+        tt.textContent = t.title || t.url;
+        const ta = document.createElement("span");
+        ta.className = "radio-track-artist";
+        ta.textContent = t.artist || t.url;
+        wrap.append(tt, ta);
+        btn.append(num, wrap);
+        btn.addEventListener("click", () => radioStartPlaylist(detail.slug, idx));
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "radio-small-btn danger";
+        rm.textContent = "✕";
+        rm.addEventListener("click", async () => {
+          try {
+            radioState.selectedDetail = await radioApi(`/api/playlists/${encodeURIComponent(detail.slug)}/tracks/${idx}`, { method: "DELETE" });
+            radioRenderTracks();
+            radioFetchPlaylists();
+          } catch (err) { showToast(err.message); }
+        });
+        li.append(btn, rm);
+        ul.appendChild(li);
+      });
+      el("radio-track-panel").hidden = false;
+      if (radioState.status) radioRenderStatus(radioState.status);
+    }
+
+    async function radioFetchStatus() {
+      try { radioRenderStatus(await radioApi("/api/status")); } catch {}
+    }
+
+    async function radioFetchPlaylists() {
+      try {
+        const list = await radioApi("/api/playlists");
+        radioState.playlists = list;
+        if (radioState.selectedSlug && !list.some((p) => p.slug === radioState.selectedSlug)) {
+          radioState.selectedSlug = null;
+          radioState.selectedDetail = null;
+        }
+        if (!radioState.selectedSlug && list.length) {
+          const pref = radioState.status?.playlist_name;
+          await radioSelectPlaylist(list.some((p) => p.slug === pref) ? pref : list[0].slug);
+        } else {
+          radioRenderPlaylists();
+          radioRenderTracks();
+        }
+      } catch (err) { showToast(err.message); }
+    }
+
+    async function radioSelectPlaylist(slug) {
+      radioState.selectedSlug = slug;
+      radioRenderPlaylists();
+      try {
+        radioState.selectedDetail = await radioApi(`/api/playlists/${encodeURIComponent(slug)}`);
+        radioRenderTracks();
+      } catch (err) { showToast(err.message); }
+    }
+
+    async function radioStartPlaylist(slug, index = 0) {
+      try {
+        radioRenderStatus(await radioApi("/api/playback/play", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ playlist_name: slug, index }),
+        }));
+        await radioSelectPlaylist(slug);
+      } catch (err) { showToast(err.message); }
+    }
+
+    async function radioTransport(path, body = null) {
+      try {
+        const opts = { method: "POST" };
+        if (body !== null) {
+          opts.headers = { "Content-Type": "application/json" };
+          opts.body = JSON.stringify(body);
+        }
+        radioRenderStatus(await radioApi(path, opts));
+      } catch (err) { showToast(err.message); }
+    }
+
+    async function radioFetchKeyStatus(forceEdit = false) {
+      try {
+        const st = await radioApi("/api/settings/youtube-api-key");
+        radioState.apiKeyStatus = st;
+        if (st.configured && !forceEdit) {
+          el("radio-key-saved").hidden = false;
+          el("radio-key-form").hidden = true;
+          el("radio-key-saved-text").textContent = st.source === "env" ? "API-Key via Env aktiv" : "API-Key auf Server gespeichert";
+          el("radio-key-edit-btn").hidden = st.source === "env";
+          el("radio-key-del-btn").hidden = st.source === "env";
+        } else {
+          el("radio-key-saved").hidden = true;
+          el("radio-key-form").hidden = false;
+        }
+      } catch {}
+    }
+
+    function radioRenderSearchResults() {
+      const ul = el("radio-search-results");
+      ul.textContent = "";
+      radioState.searchResults.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "radio-sr-item";
+        const row = document.createElement("div");
+        row.className = "radio-sr-row";
+        if (item.thumbnail_url) {
+          const img = document.createElement("img");
+          img.className = "radio-sr-thumb";
+          img.src = item.thumbnail_url;
+          img.alt = "";
+          img.loading = "lazy";
+          row.appendChild(img);
+        }
+        const meta = document.createElement("div");
+        meta.className = "radio-sr-meta";
+        const t = document.createElement("div");
+        t.className = "radio-sr-title";
+        t.textContent = item.raw_title || item.title;
+        const c = document.createElement("div");
+        c.className = "radio-sr-chan";
+        c.textContent = item.is_live ? `● LIVE · ${item.channel_title}` : item.channel_title;
+        meta.append(t, c);
+        row.appendChild(meta);
+        li.appendChild(row);
+
+        const acts = document.createElement("div");
+        acts.className = "radio-sr-actions";
+        const pBtn = document.createElement("button");
+        pBtn.type = "button";
+        pBtn.className = "radio-small-btn primary";
+        pBtn.textContent = "▶ Play";
+        pBtn.addEventListener("click", async () => {
+          try {
+            radioRenderStatus(await radioApi("/api/url", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url: item.url }),
+            }));
+          } catch (err) { showToast(err.message); }
+        });
+        const aBtn = document.createElement("button");
+        aBtn.type = "button";
+        aBtn.className = "radio-small-btn";
+        const isOpen = radioState.openSearchIdx === idx;
+        aBtn.textContent = isOpen ? "Schließen" : "+ Playlist";
+        aBtn.addEventListener("click", () => {
+          radioState.openSearchIdx = isOpen ? -1 : idx;
+          radioRenderSearchResults();
+        });
+        acts.append(pBtn, aBtn);
+        li.appendChild(acts);
+
+        if (isOpen) {
+          const form = document.createElement("form");
+          form.className = "radio-sr-form";
+          const ti = document.createElement("input");
+          ti.type = "text"; ti.className = "radio-input"; ti.value = item.title; ti.required = true;
+          const ai = document.createElement("input");
+          ai.type = "text"; ai.className = "radio-input"; ai.value = item.artist; ai.placeholder = "Interpret";
+          const sub = document.createElement("button");
+          sub.type = "submit"; sub.className = "radio-small-btn primary";
+          sub.textContent = radioState.selectedSlug ? `Zu „${radioState.selectedDetail?.name || radioState.selectedSlug}“` : "Neue Playlist + Add";
+          form.append(ti, ai, sub);
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const track = { title: ti.value.trim() || item.title, artist: ai.value.trim(), url: item.url };
+            if (!radioState.selectedSlug) {
+              radioState.pendingTrack = track;
+              el("radio-new-pl-input").value = "";
+              el("radio-new-pl-err").hidden = true;
+              el("radio-new-pl-dialog").showModal();
+              return;
+            }
+            try {
+              radioState.selectedDetail = await radioApi(`/api/playlists/${encodeURIComponent(radioState.selectedSlug)}/tracks`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(track),
+              });
+              radioState.openSearchIdx = -1;
+              radioRenderTracks();
+              radioRenderSearchResults();
+              radioFetchPlaylists();
+              radioMsg(el("radio-search-msg"), `✓ „${track.title}“ hinzugefügt.`, "ok");
+            } catch (err) {
+              radioMsg(el("radio-search-msg"), err.message, "err");
+            }
+          });
+          li.appendChild(form);
+        }
+        ul.appendChild(li);
+      });
+    }
+
+    async function radioPollImport(jobId) {
+      clearTimeout(radioState.importTimer);
+      try {
+        const job = await radioApi(`/api/playlists/import-jobs/${encodeURIComponent(jobId)}`);
+        const pct = Math.min(100, Math.round((job.processed_tracks / Math.max(1, job.total_tracks)) * 100));
+        el("radio-csv-progress").value = pct;
+        el("radio-csv-progress").hidden = false;
+        if (job.status === "running") {
+          radioMsg(el("radio-csv-msg"), `Konvertiere „${job.playlist_name}“: ${job.processed_tracks}/${job.total_tracks} (${job.matched_tracks} gefunden)`);
+          radioState.importTimer = setTimeout(() => radioPollImport(jobId), 1500);
+          return;
+        }
+        el("radio-csv-progress").hidden = true;
+        el("radio-csv-submit").disabled = false;
+        if (job.status === "completed" && job.playlist) {
+          radioMsg(el("radio-csv-msg"), `✓ „${job.playlist.name}“ fertig (${job.matched_tracks}/${job.total_tracks}).`, "ok");
+          radioState.selectedSlug = job.playlist.slug;
+          await radioFetchPlaylists();
+          await radioSelectPlaylist(job.playlist.slug);
+        } else {
+          radioMsg(el("radio-csv-msg"), job.error || "Import fehlgeschlagen", "err");
+        }
+      } catch (err) {
+        el("radio-csv-progress").hidden = true;
+        el("radio-csv-submit").disabled = false;
+        radioMsg(el("radio-csv-msg"), err.message, "err");
+      }
+    }
+
+    function initWebRadio() {
+      const streamUrl = `${window.location.origin}/stream.mp3`;
+      el("radio-stream-url").textContent = streamUrl;
+      el("nav-radio").hidden = false;
+      el("tab-bar").classList.add("has-3-tabs");
+
+      el("radio-vol-down").addEventListener("click", () => sendCommand("volume_step", -1));
+      el("radio-vol-up").addEventListener("click", () => sendCommand("volume_step", 1));
+      el("radio-mute-btn").addEventListener("click", () => sendCommand("mute", "toggle"));
+      el("radio-onkyo-start-btn").addEventListener("click", async () => {
+        try {
+          const snapshot = await apiPost("/api/command", { action: "radio_start", value: { music_scene: true } });
+          renderStatus(snapshot);
+          showToast("Onkyo auf NET (Music) geschaltet.");
+        } catch (err) { showToast(err.message); }
+      });
+
+      el("radio-copy-btn").addEventListener("click", async () => {
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(streamUrl); ok = true; } catch {}
+        }
+        if (!ok) {
+          const ta = document.createElement("textarea");
+          ta.value = streamUrl; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { ok = document.execCommand("copy"); } catch {}
+          ta.remove();
+        }
+        el("radio-copy-btn").textContent = ok ? "✓" : "!";
+        setTimeout(() => { el("radio-copy-btn").textContent = "Kopieren"; }, 1500);
+      });
+
+      el("radio-prev-btn").addEventListener("click", () => radioTransport("/api/playback/prev"));
+      el("radio-play-btn").addEventListener("click", () => {
+        if (radioState.status?.state === "idle" && !radioState.status?.playlist_name && radioState.selectedSlug) {
+          radioStartPlaylist(radioState.selectedSlug, 0);
+        } else {
+          radioTransport("/api/playback/play");
+        }
+      });
+      el("radio-pause-btn").addEventListener("click", () => radioTransport("/api/playback/pause"));
+      el("radio-stop-btn").addEventListener("click", () => radioTransport("/api/playback/stop"));
+      el("radio-next-btn").addEventListener("click", () => radioTransport("/api/playback/next"));
+      el("radio-shuffle-btn").addEventListener("click", () => radioTransport("/api/playback/options", { shuffle: !radioState.status?.shuffle }));
+      el("radio-loop-btn").addEventListener("click", () => radioTransport("/api/playback/options", { loop: !radioState.status?.loop }));
+
+      el("radio-monitor-btn").addEventListener("click", () => {
+        const audio = el("radio-monitor-audio");
+        radioState.monitorOn = !radioState.monitorOn;
+        el("radio-monitor-btn").classList.toggle("active", radioState.monitorOn);
+        el("radio-monitor-btn").setAttribute("aria-pressed", String(radioState.monitorOn));
+        if (radioState.monitorOn) {
+          el("radio-monitor-btn").textContent = "Mithören: Ein";
+          audio.src = `/stream.mp3?t=${Date.now()}`;
+          audio.play().catch((err) => {
+            radioState.monitorOn = false;
+            el("radio-monitor-btn").classList.remove("active");
+            el("radio-monitor-btn").setAttribute("aria-pressed", "false");
+            el("radio-monitor-btn").textContent = "Mithören: Aus";
+            audio.removeAttribute("src"); audio.load();
+            showToast(err.message);
+          });
+        } else {
+          el("radio-monitor-btn").textContent = "Mithören: Aus";
+          audio.pause(); audio.removeAttribute("src"); audio.load();
+        }
+        setTimeout(radioFetchStatus, 300);
+      });
+
+      el("radio-tab-pl").addEventListener("click", () => radioSwitchSubtab("pl"));
+      el("radio-tab-search").addEventListener("click", () => radioSwitchSubtab("search"));
+      el("radio-tab-import").addEventListener("click", () => radioSwitchSubtab("import"));
+      el("radio-refresh-pl-btn").addEventListener("click", radioFetchPlaylists);
+      el("radio-new-pl-btn").addEventListener("click", () => {
+        radioState.pendingTrack = null;
+        el("radio-new-pl-input").value = "";
+        el("radio-new-pl-err").hidden = true;
+        el("radio-new-pl-dialog").showModal();
+      });
+      el("radio-new-pl-cancel").addEventListener("click", () => {
+        radioState.pendingTrack = null;
+        el("radio-new-pl-dialog").close("cancel");
+      });
+      el("radio-new-pl-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = el("radio-new-pl-input").value.trim();
+        if (!name) return;
+        try {
+          const tracks = radioState.pendingTrack ? [radioState.pendingTrack] : [];
+          const created = await radioApi("/api/playlists", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, tracks }),
+          });
+          radioState.pendingTrack = null;
+          radioState.openSearchIdx = -1;
+          radioState.selectedSlug = created.slug;
+          radioState.selectedDetail = created;
+          el("radio-new-pl-dialog").close("create");
+          await radioFetchPlaylists();
+          radioRenderSearchResults();
+        } catch (err) {
+          radioMsg(el("radio-new-pl-err"), err.message, "err");
+        }
+      });
+
+      el("radio-delete-dialog").addEventListener("close", async () => {
+        const dlg = el("radio-delete-dialog");
+        const val = dlg.returnValue;
+        dlg.returnValue = "";
+        const slug = radioState.pendingDeleteSlug;
+        radioState.pendingDeleteSlug = null;
+        if (val !== "delete" || !slug) return;
+        try {
+          await radioApi(`/api/playlists/${encodeURIComponent(slug)}`, { method: "DELETE" });
+          await radioFetchPlaylists();
+          await radioFetchStatus();
+        } catch (err) { showToast(err.message); }
+      });
+
+      el("radio-key-edit-btn").addEventListener("click", () => {
+        el("radio-key-saved").hidden = true;
+        el("radio-key-form").hidden = false;
+        el("radio-key-input").focus();
+      });
+      el("radio-key-del-btn").addEventListener("click", async () => {
+        try {
+          await radioApi("/api/settings/youtube-api-key", { method: "DELETE" });
+          await radioFetchKeyStatus();
+        } catch (err) { radioMsg(el("radio-search-msg"), err.message, "err"); }
+      });
+      el("radio-key-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await radioApi("/api/settings/youtube-api-key", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ api_key: el("radio-key-input").value.trim() }),
+          });
+          el("radio-key-input").value = "";
+          await radioFetchKeyStatus();
+          radioMsg(el("radio-search-msg"), "✓ API-Key gespeichert.", "ok");
+        } catch (err) { radioMsg(el("radio-search-msg"), err.message, "err"); }
+      });
+
+      el("radio-search-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = el("radio-search-input").value.trim();
+        if (!q) return;
+        el("radio-search-btn").disabled = true;
+        radioMsg(el("radio-search-msg"), "Suche läuft…");
+        try {
+          const qs = new URLSearchParams({ q, limit: "8", music_only: String(el("radio-music-only").checked) });
+          const res = await radioApi(`/api/youtube/search?${qs}`);
+          radioState.searchResults = res;
+          radioState.openSearchIdx = -1;
+          radioRenderSearchResults();
+          radioMsg(el("radio-search-msg"), res.length ? `${res.length} Treffer` : "Keine Treffer", res.length ? "ok" : "");
+        } catch (err) { radioMsg(el("radio-search-msg"), err.message, "err"); }
+        finally { el("radio-search-btn").disabled = false; }
+      });
+
+      el("radio-url-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = el("radio-url-input").value.trim();
+        if (!url) return;
+        try {
+          radioRenderStatus(await radioApi("/api/url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          }));
+          showToast("URL wird geladen…");
+        } catch (err) { showToast(err.message); }
+      });
+
+      el("radio-csv-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const file = el("radio-csv-file").files?.[0];
+        if (!file) return;
+        el("radio-csv-submit").disabled = true;
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          const nm = el("radio-csv-name").value.trim();
+          if (nm) fd.append("name", nm);
+          const res = await radioApi("/api/playlists/import-csv", { method: "POST", body: fd });
+          el("radio-csv-form").reset();
+          if (res.status === "running" && res.job_id) {
+            await radioPollImport(res.job_id);
+            return;
+          }
+          radioMsg(el("radio-csv-msg"), `✓ „${res.playlist.name}“ gespeichert (${res.tracks_imported} Titel).`, "ok");
+          radioState.selectedSlug = res.playlist.slug;
+          await radioFetchPlaylists();
+          await radioSelectPlaylist(res.playlist.slug);
+          el("radio-csv-submit").disabled = false;
+        } catch (err) {
+          radioMsg(el("radio-csv-msg"), err.message, "err");
+          el("radio-csv-submit").disabled = false;
+        }
+      });
+
+      // Light-dismiss fallback for radio dialogs
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        for (const id of ["radio-delete-dialog", "radio-new-pl-dialog"]) {
+          const d = el(id);
+          let pressedOut = false;
+          const out = (e) => {
+            const r = d.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          };
+          d.addEventListener("pointerdown", (e) => { pressedOut = out(e); });
+          d.addEventListener("pointerup", (e) => { if (pressedOut && out(e)) d.close(); });
+        }
+      }
+
+      radioFetchStatus().then(radioFetchPlaylists);
+      radioApi("/api/playlists/import-jobs").then((jobs) => {
+        const running = jobs.find((j) => j.status === "running");
+        if (running) {
+          radioSwitchSubtab("import");
+          el("radio-csv-submit").disabled = true;
+          radioPollImport(running.job_id);
+        }
+      }).catch(() => {});
+      radioState.pollTimer = setInterval(radioFetchStatus, 2500);
+    }
+
     async function init() {
       wireEvents();
       const [metaRes, statusRes] = await Promise.all([
@@ -1055,6 +2161,7 @@
       state.meta = await metaRes.json();
       buildDynamicControls(state.meta);
       renderStatus(await statusRes.json());
+      if (state.meta.webradio_enabled) initWebRadio();
       connectEvents();
 
       setInterval(async () => {

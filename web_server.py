@@ -1,3 +1,4 @@
+import http.client
 import json
 import os
 import queue
@@ -7,7 +8,7 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 from constants import (
     APP_VERSION,
@@ -283,6 +284,15 @@ class ReceiverBridge:
             ctrl.apply_scene(scene_name)
             time.sleep(0.35)
             return self.refresh_status()
+        elif action == "radio_start":
+            if not cur.get("power"):
+                _require_sent(ctrl.power_on())
+                time.sleep(0.8)
+            _require_sent(ctrl.set_source(Source.NET))
+            if isinstance(value, dict) and value.get("music_scene"):
+                ctrl.apply_scene("music")
+                time.sleep(0.35)
+            return self.refresh_status()
         elif action == "center_step":
             _require_sent(ctrl.step_center_level(int(value)))
             if cur.get("center_level") is not None:
@@ -430,10 +440,11 @@ class ReceiverBridge:
                 self._stop_event.wait(0.02)
 
 
-def build_meta_payload() -> dict:
+def build_meta_payload(webradio_enabled: bool = False) -> dict:
     popular_set = set(POPULAR_MODES)
     return {
         "version": APP_VERSION,
+        "webradio_enabled": webradio_enabled,
         "sources": [
             {
                 "value": src.value,
@@ -466,13 +477,43 @@ def build_meta_payload() -> dict:
     }
 
 
+MAX_PROXY_BODY_BYTES = 16 * 1024 * 1024  # 16 MB for CSV uploads
+
+
+def _normalize_webradio_url(raw: str | None) -> str:
+    return (raw or "").strip().rstrip("/")
+
+
+def _open_upstream_connection(base_url: str, timeout: float) -> tuple[http.client.HTTPConnection, str]:
+    parsed = urlsplit(base_url)
+    host = parsed.hostname
+    if not host:
+        raise ValueError(f"Invalid WEBRADIO_URL: {base_url}")
+    port = parsed.port
+    base_path = parsed.path.rstrip("/")
+    if parsed.scheme == "https":
+        conn: http.client.HTTPConnection = http.client.HTTPSConnection(host, port or 443, timeout=timeout)
+    elif parsed.scheme == "http":
+        conn = http.client.HTTPConnection(host, port or 80, timeout=timeout)
+    else:
+        raise ValueError(f"Unsupported WEBRADIO_URL scheme: {parsed.scheme}")
+    return conn, base_path
+
+
 class AVRThreadingServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
 
-    def __init__(self, server_address, RequestHandlerClass, bridge: ReceiverBridge):
+    def __init__(
+        self,
+        server_address,
+        RequestHandlerClass,
+        bridge: ReceiverBridge,
+        webradio_url: str = "",
+    ):
         self.bridge = bridge
-        self.meta_json = json.dumps(build_meta_payload()).encode("utf-8")
+        self.webradio_url = _normalize_webradio_url(webradio_url)
+        self.meta_json = json.dumps(build_meta_payload(webradio_enabled=bool(self.webradio_url))).encode("utf-8")
         super().__init__(server_address, RequestHandlerClass)
 
 
@@ -504,9 +545,133 @@ class AVRRequestHandler(BaseHTTPRequestHandler):
             raise ValueError("Expected JSON object.")
         return data
 
+    def _map_radio_path(self, route: str, query: str) -> str | None:
+        if route in ("/radio", "/radio/"):
+            target = "/"
+        elif route == "/radio/health":
+            target = "/health"
+        elif route.startswith("/radio/api/"):
+            target = route[len("/radio"):]
+        else:
+            return None
+        return f"{target}?{query}" if query else target
+
+    def _proxy_stream(self) -> None:
+        webradio_url: str = self.server.webradio_url  # type: ignore[attr-defined]
+        bridge: ReceiverBridge = self.server.bridge  # type: ignore[attr-defined]
+        if not webradio_url:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "WebRadio integration not configured"})
+            return
+
+        conn: http.client.HTTPConnection | None = None
+        try:
+            conn, base_path = _open_upstream_connection(webradio_url, timeout=15.0)
+            conn.request("GET", f"{base_path}/stream.mp3")
+            resp = conn.getresponse()
+            if resp.status != 200:
+                self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"WebRadio stream returned HTTP {resp.status}"})
+                return
+
+            self.close_connection = True
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", resp.getheader("Content-Type") or "audio/mpeg")
+            self.send_header("Cache-Control", "no-cache, no-store")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+
+            while not bridge._stop_event.is_set():
+                chunk = resp.read(4096)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except OSError as exc:
+            try:
+                self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"WebRadio stream unreachable: {exc}"})
+            except OSError:
+                pass
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    def _proxy_radio_request(self, method: str, upstream_path: str) -> None:
+        webradio_url: str = self.server.webradio_url  # type: ignore[attr-defined]
+        if not webradio_url:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "WebRadio integration not configured"})
+            return
+
+        length_header = self.headers.get("Content-Length")
+        body: bytes | None = None
+        if method in ("POST", "PUT") and length_header is not None:
+            try:
+                length = int(length_header)
+            except ValueError:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length header"})
+                return
+            if length < 0 or length > MAX_PROXY_BODY_BYTES:
+                self._send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "Request body too large"})
+                return
+            body = self.rfile.read(length) if length > 0 else b""
+
+        req_headers: dict[str, str] = {}
+        content_type = self.headers.get("Content-Type")
+        if content_type:
+            req_headers["Content-Type"] = content_type
+        accept = self.headers.get("Accept")
+        if accept:
+            req_headers["Accept"] = accept
+
+        conn: http.client.HTTPConnection | None = None
+        try:
+            conn, base_path = _open_upstream_connection(webradio_url, timeout=30.0)
+            conn.request(method, f"{base_path}{upstream_path}", body=body, headers=req_headers)
+            resp = conn.getresponse()
+            resp_body = resp.read()
+            resp_ct = resp.getheader("Content-Type") or "application/octet-stream"
+            resp_disp = resp.getheader("Content-Disposition")
+
+            self.send_response(resp.status)
+            self.send_header("Content-Type", resp_ct)
+            if resp_disp:
+                self.send_header("Content-Disposition", resp_disp)
+            self.send_header("Content-Length", str(len(resp_body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if resp_body:
+                self.wfile.write(resp_body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except OSError as exc:
+            try:
+                self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"WebRadio service unreachable: {exc}"})
+            except OSError:
+                pass
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         route = parsed.path
+
+        if route == "/stream.mp3":
+            self._proxy_stream()
+            return
+
+        upstream_path = self._map_radio_path(route, parsed.query)
+        if upstream_path is not None:
+            self._proxy_radio_request("GET", upstream_path)
+            return
 
         if route in ("/", "/index.html"):
             if not INDEX_FILE.exists():
@@ -580,7 +745,15 @@ class AVRRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_POST(self) -> None:
-        route = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        route = parsed.path
+
+        if route.startswith("/radio/api/"):
+            upstream_path = self._map_radio_path(route, parsed.query)
+            if upstream_path is not None:
+                self._proxy_radio_request("POST", upstream_path)
+                return
+
         bridge: ReceiverBridge = self.server.bridge  # type: ignore[attr-defined]
 
         try:
@@ -620,17 +793,45 @@ class AVRRequestHandler(BaseHTTPRequestHandler):
 
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
+    def do_PUT(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/radio/api/"):
+            upstream_path = self._map_radio_path(parsed.path, parsed.query)
+            if upstream_path is not None:
+                self._proxy_radio_request("PUT", upstream_path)
+                return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-def create_server(host: str | None = None, port: int | None = None, data_dir: Path | None = None) -> AVRThreadingServer:
+    def do_DELETE(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/radio/api/"):
+            upstream_path = self._map_radio_path(parsed.path, parsed.query)
+            if upstream_path is not None:
+                self._proxy_radio_request("DELETE", upstream_path)
+                return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+
+def create_server(
+    host: str | None = None,
+    port: int | None = None,
+    data_dir: Path | None = None,
+    webradio_url: str | None = None,
+) -> AVRThreadingServer:
     resolved_host = host if host is not None else os.environ.get("HOST", "0.0.0.0")
     resolved_port = port if port is not None else int(os.environ.get("PORT", "8080"))
     resolved_data = data_dir if data_dir is not None else Path(os.environ.get("DATA_DIR", "."))
+    resolved_radio = _normalize_webradio_url(
+        webradio_url if webradio_url is not None else os.environ.get("WEBRADIO_URL", "")
+    )
 
     bridge = ReceiverBridge(resolved_data)
     bridge.start()
     print(f"Binding AVR Remote Web v{APP_VERSION} to http://{resolved_host}:{resolved_port}", flush=True)
+    if resolved_radio:
+        print(f"WebRadio proxy enabled -> {resolved_radio}", flush=True)
     try:
-        return AVRThreadingServer((resolved_host, resolved_port), AVRRequestHandler, bridge)
+        return AVRThreadingServer((resolved_host, resolved_port), AVRRequestHandler, bridge, resolved_radio)
     except Exception:
         bridge.stop()
         raise

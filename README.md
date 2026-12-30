@@ -1,6 +1,6 @@
 # AVR Remote
 
-**Version:** `0.2.2`
+**Version:** `0.3.0`
 
 Unofficial cross-platform remote control for network-enabled Onkyo and Pioneer AV receivers using the eISCP protocol, built with Python and [Flet](https://flet.dev/).
 
@@ -68,6 +68,23 @@ python web_server.py
 - `POST /api/discover` — Scan local network for eISCP receivers
 - `POST /api/config` — Update `receiver_ip` and/or `max_volume`
 - `POST /api/command` — Execute control command (`{"action": "...", "value": ...}`)
+- Optional WebRadio proxy (enabled when `WEBRADIO_URL` is set):
+  - `GET /stream.mp3` — Unbuffered MP3 relay from `${WEBRADIO_URL}/stream.mp3`
+  - `GET/POST/PUT/DELETE /radio/api/*` — Proxied WebRadio REST API
+  - `GET /radio/health` — Proxied WebRadio health check
+
+### Optional WebRadio Integration (2 Containers, 1 Port)
+
+When `WEBRADIO_URL` is set (e.g. `http://webradio:8080`), a 3rd **`Radio`** tab appears in the Web UI with inline Onkyo volume/mute controls, a 1-Tap **`Onkyo → NET`** action (`power on` → `NET` → `Music`), transport controls, playlists, YouTube search, and CSV import — all served over the single `PORT` (e.g. `8082`).
+
+See [`docker-compose.webradio.yml`](docker-compose.webradio.yml) and [`.env.example`](.env.example):
+
+```bash
+cp .env.example .env
+docker compose -f docker-compose.webradio.yml up -d
+```
+
+Without `WEBRADIO_URL`, `avr-remote` behaves identically to standalone mode (2 tabs, proxy routes return `404`).
 
 ## Packaging with Flet
 
@@ -88,6 +105,7 @@ The workflow in [`.github/workflows/build.yml`](.github/workflows/build.yml) bui
 
 ## Changelog
 
+- **0.3.0** — Added optional `WEBRADIO_URL` integration: stdlib reverse proxy (`/stream.mp3`, `/radio/api/*`), 1-Tap `radio_start` command (`power on` → `NET` → `Music`), optional 3rd `Radio` tab in `web/index.html`, plus `docker-compose.webradio.yml` and `.env.example`.
 - **0.2.2** — Added custom trademark-free app icons for macOS, Android (adaptive icon safe-zone), and Web/PWA (`/icon.png`, favicon, Apple Touch Icon), plus a matching dark `#0B0F19` splash screen.
 - **0.2.1** — Non-blocking eISCP send commands, improved lock fairness and HTTP/1.1 SSE streaming/reconnect in the web UI, dynamic `PORT` Docker healthcheck, and standard port mapping default in `docker-compose.yml`.
 - **0.2.0** — Tailored for Onkyo TX-NR609: added Mute, live Audio/Video signal info, Display Dimmer, Sleep Timer, Quick Scenes (`Movie`, `Night`, `Music`), Max Volume limit, 9-source grid, THX mode, keyboard shortcuts, and a dedicated `Sound` tab (Center/Subwoofer/Bass/Treble, Audyssey Dynamic Volume & EQ, Late Night, Music Optimizer, Cinema Filter).
