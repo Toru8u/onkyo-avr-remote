@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +27,7 @@ import web_server  # noqa: E402
 class _FakeWebRadioHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     last_received: dict[str, object] = {}
+    received_requests: list[tuple[str, str]] = []
 
     def log_message(self, format: str, *args) -> None:
         return
@@ -74,6 +76,7 @@ class _FakeWebRadioHandler(BaseHTTPRequestHandler):
             "content_type": self.headers.get("Content-Type"),
             "body": body,
         }
+        self.__class__.received_requests.append(("POST", self.path))
         self._send_json(201, {"status": "completed", "tracks_imported": 1})
 
     def do_PUT(self) -> None:
@@ -93,6 +96,7 @@ class _FakeWebRadioHandler(BaseHTTPRequestHandler):
 
 class TestWebRadioProxy(unittest.TestCase):
     def setUp(self) -> None:
+        _FakeWebRadioHandler.received_requests = []
         self.tmpdir = tempfile.TemporaryDirectory()
         self.radio_srv = ThreadingHTTPServer(("127.0.0.1", 0), _FakeWebRadioHandler)
         self.radio_port = self.radio_srv.server_address[1]
@@ -254,6 +258,111 @@ class TestWebRadioProxy(unittest.TestCase):
             srv.shutdown()
             srv.bridge.stop()
             srv.server_close()
+
+
+class TestPowerOffStopsWebRadio(unittest.TestCase):
+    def setUp(self) -> None:
+        _FakeWebRadioHandler.received_requests = []
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.radio_srv = ThreadingHTTPServer(("127.0.0.1", 0), _FakeWebRadioHandler)
+        self.radio_port = self.radio_srv.server_address[1]
+        self.radio_thread = threading.Thread(target=self.radio_srv.serve_forever, daemon=True)
+        self.radio_thread.start()
+
+    def tearDown(self) -> None:
+        self.radio_srv.shutdown()
+        self.radio_srv.server_close()
+        self.tmpdir.cleanup()
+
+    def _wait_for_stops(self, expected: int, timeout: float = 1.5) -> int:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            count = _FakeWebRadioHandler.received_requests.count(("POST", "/api/playback/stop"))
+            if count >= expected:
+                return count
+            time.sleep(0.02)
+        return _FakeWebRadioHandler.received_requests.count(("POST", "/api/playback/stop"))
+
+    def _make_bridge(self, *, stop_on_power_off: bool = True) -> web_server.ReceiverBridge:
+        bridge = web_server.ReceiverBridge(
+            Path(self.tmpdir.name),
+            webradio_url=f"http://127.0.0.1:{self.radio_port}",
+            stop_webradio_on_power_off=stop_on_power_off,
+        )
+        bridge.receiver_ip = "192.0.2.10"
+        return bridge
+
+    def test_is_net_source(self) -> None:
+        for val in ("network", "net", "network,net", "2b", "NET"):
+            self.assertTrue(web_server._is_net_source(val), msg=f"expected True for {val!r}")
+        for val in ("tv/cd", "bd", "game", None, ""):
+            self.assertFalse(web_server._is_net_source(val), msg=f"expected False for {val!r}")
+
+    def test_unsolicited_power_off_from_net_stops_webradio(self) -> None:
+        bridge = self._make_bridge()
+        bridge._state.update({"online": True, "power": True, "source": "network"})
+        bridge._apply_unsolicited("system-power", False)
+        self.assertEqual(self._wait_for_stops(1), 1)
+
+        # Duplicate PWR00 must not fire again
+        bridge._apply_unsolicited("system-power", False)
+        time.sleep(0.15)
+        self.assertEqual(_FakeWebRadioHandler.received_requests.count(("POST", "/api/playback/stop")), 1)
+
+        # Also works for comma-separated alias like 'network,net'
+        bridge._state.update({"online": True, "power": True, "source": "network,net"})
+        bridge._apply_unsolicited("system-power", False)
+        self.assertEqual(self._wait_for_stops(2), 2)
+
+    def test_refresh_status_power_off_from_2b_stops_once(self) -> None:
+        bridge = self._make_bridge()
+        bridge._state.update({"online": True, "power": True, "source": "2b"})
+
+        class _FakeCtrl:
+            def get_status(self) -> dict:
+                return {"online": True, "power": False, "source": None}
+
+        bridge.controller = _FakeCtrl()  # type: ignore[assignment]
+        bridge.refresh_status()
+        self.assertEqual(self._wait_for_stops(1), 1)
+
+        # Subsequent unsolicited PWR00 does not fire a second time
+        bridge._apply_unsolicited("system-power", False)
+        time.sleep(0.15)
+        self.assertEqual(_FakeWebRadioHandler.received_requests.count(("POST", "/api/playback/stop")), 1)
+
+    def test_non_net_or_invalid_transitions_do_not_stop(self) -> None:
+        bridge = self._make_bridge()
+        bridge._state.update({"online": True, "power": True, "source": "tv/cd"})
+        bridge._apply_unsolicited("system-power", False)
+
+        # False -> False on NET
+        bridge._state.update({"online": True, "power": False, "source": "network"})
+        bridge._apply_unsolicited("system-power", False)
+
+        # None -> False on NET
+        bridge._state.update({"online": False, "power": None, "source": "network"})
+        bridge._apply_unsolicited("system-power", False)
+
+        # True -> None (offline) on NET via refresh_status
+        bridge._state.update({"online": True, "power": True, "source": "network"})
+
+        class _OfflineCtrl:
+            def get_status(self) -> dict:
+                return {"online": False, "power": None, "source": None}
+
+        bridge.controller = _OfflineCtrl()  # type: ignore[assignment]
+        bridge.refresh_status()
+
+        time.sleep(0.2)
+        self.assertEqual(_FakeWebRadioHandler.received_requests.count(("POST", "/api/playback/stop")), 0)
+
+    def test_disabled_flag_skips_stop(self) -> None:
+        bridge = self._make_bridge(stop_on_power_off=False)
+        bridge._state.update({"online": True, "power": True, "source": "network"})
+        bridge._apply_unsolicited("system-power", False)
+        time.sleep(0.2)
+        self.assertEqual(_FakeWebRadioHandler.received_requests.count(("POST", "/api/playback/stop")), 0)
 
 
 if __name__ == "__main__":

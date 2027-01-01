@@ -46,12 +46,34 @@ def _clamp_max_volume(value: object) -> int:
         return DEFAULT_MAX_VOLUME
 
 
+def _parse_bool_env(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() not in {"0", "false", "no", "off"}
+
+
+def _is_net_source(source_value: object) -> bool:
+    if not source_value:
+        return False
+    net_aliases = set(SOURCE_ALIASES[Source.NET])
+    tokens = [part.strip().lower() for part in str(source_value).split(",") if part.strip()]
+    return any(tok in net_aliases for tok in tokens)
+
+
 class ReceiverBridge:
     """Thread-safe bridge between HTTP/SSE clients and OnkyoController."""
 
-    def __init__(self, data_dir: Path):
+    def __init__(
+        self,
+        data_dir: Path,
+        webradio_url: str = "",
+        stop_webradio_on_power_off: bool = True,
+    ):
         self.data_dir = data_dir
         self.config_path = self.data_dir / "config.json"
+        self.webradio_url = _normalize_webradio_url(webradio_url)
+        self.stop_webradio_on_power_off = bool(stop_webradio_on_power_off)
         self._state_lock = threading.RLock()
         self._sub_lock = threading.Lock()
         self._subscribers: set[queue.Queue[str]] = set()
@@ -150,6 +172,33 @@ class ReceiverBridge:
             except queue.Full:
                 pass
 
+    def _notify_webradio_power_off(self) -> None:
+        if not self.webradio_url or not self.stop_webradio_on_power_off:
+            return
+        base_url = self.webradio_url
+
+        def _stop() -> None:
+            conn: http.client.HTTPConnection | None = None
+            try:
+                conn, base_path = _open_upstream_connection(base_url, timeout=3.0)
+                conn.request("POST", f"{base_path}/api/playback/stop")
+                resp = conn.getresponse()
+                resp.read()
+                print(
+                    f"Stopped WebRadio after Onkyo power off from NET (HTTP {resp.status})",
+                    flush=True,
+                )
+            except Exception as exc:
+                print(f"Failed to stop WebRadio on power off: {exc}", flush=True)
+            finally:
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+
+        threading.Thread(target=_stop, name="webradio-poweroff-stop", daemon=True).start()
+
     def refresh_status(self) -> dict:
         with self._state_lock:
             ip = self.receiver_ip
@@ -165,6 +214,13 @@ class ReceiverBridge:
 
         status = ctrl.get_status()
         with self._state_lock:
+            prev_power = self._state.get("power")
+            prev_source = self._state.get("source")
+            should_stop_radio = (
+                prev_power is True
+                and status.get("power") is False
+                and _is_net_source(prev_source)
+            )
             self._state = {
                 **status,
                 "version": APP_VERSION,
@@ -173,6 +229,8 @@ class ReceiverBridge:
             }
             snapshot = dict(self._state)
         self._broadcast()
+        if should_stop_radio:
+            self._notify_webradio_power_off()
         return snapshot
 
     def update_config(self, receiver_ip: str | None = None, max_volume: object = None) -> dict:
@@ -361,11 +419,20 @@ class ReceiverBridge:
 
     def _apply_unsolicited(self, cmd_name: str, val: object) -> None:
         needs_full_refresh = False
+        should_stop_radio = False
         with self._state_lock:
             self._state["online"] = True
             if cmd_name == "system-power":
-                self._state["power"] = bool(val)
-                if bool(val):
+                prev_power = self._state.get("power")
+                prev_source = self._state.get("source")
+                new_power = bool(val)
+                self._state["power"] = new_power
+                should_stop_radio = (
+                    prev_power is True
+                    and new_power is False
+                    and _is_net_source(prev_source)
+                )
+                if new_power:
                     needs_full_refresh = True
                 else:
                     self._state["audio_info"] = ""
@@ -408,6 +475,8 @@ class ReceiverBridge:
             self.refresh_status()
         else:
             self._broadcast()
+        if should_stop_radio:
+            self._notify_webradio_power_off()
 
     def _run_loop(self) -> None:
         while not self._stop_event.is_set():
@@ -817,6 +886,7 @@ def create_server(
     port: int | None = None,
     data_dir: Path | None = None,
     webradio_url: str | None = None,
+    stop_webradio_on_power_off: bool | None = None,
 ) -> AVRThreadingServer:
     resolved_host = host if host is not None else os.environ.get("HOST", "0.0.0.0")
     resolved_port = port if port is not None else int(os.environ.get("PORT", "8080"))
@@ -824,8 +894,17 @@ def create_server(
     resolved_radio = _normalize_webradio_url(
         webradio_url if webradio_url is not None else os.environ.get("WEBRADIO_URL", "")
     )
+    resolved_stop_on_off = (
+        stop_webradio_on_power_off
+        if stop_webradio_on_power_off is not None
+        else _parse_bool_env("WEBRADIO_STOP_ON_POWER_OFF", True)
+    )
 
-    bridge = ReceiverBridge(resolved_data)
+    bridge = ReceiverBridge(
+        resolved_data,
+        webradio_url=resolved_radio,
+        stop_webradio_on_power_off=resolved_stop_on_off,
+    )
     bridge.start()
     print(f"Binding AVR Remote Web v{APP_VERSION} to http://{resolved_host}:{resolved_port}", flush=True)
     if resolved_radio:

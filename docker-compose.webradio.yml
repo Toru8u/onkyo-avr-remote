@@ -9,6 +9,7 @@ services:
       - DATA_DIR=/data
       - ONKYO_IP=${ONKYO_IP}
       - WEBRADIO_URL=${WEBRADIO_URL:-http://webradio:8080}
+      - WEBRADIO_STOP_ON_POWER_OFF=${WEBRADIO_STOP_ON_POWER_OFF:-1}
     volumes:
       # Keeps your existing avr-remote config.json intact
       - ./data:/data
@@ -25,6 +26,7 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - AUDIO_BITRATE=${AUDIO_BITRATE:-192k}
       - MAX_CACHE_MB=${MAX_CACHE_MB:-2048}
+      - IDLE_STOP_MINUTES=${IDLE_STOP_MINUTES:-10}
       - YOUTUBE_API_KEY=${YOUTUBE_API_KEY:-}
     volumes:
       # Separate folder so avr-remote and webradio data do not mix
